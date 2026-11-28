@@ -1,6 +1,6 @@
 import "server-only";
 import { generateText } from "ai";
-import type { ShopFacts } from "@/domain/chat";
+import { looksEnglish, type ShopFacts } from "@/domain/chat";
 import { env } from "@/server/env";
 import { instructions } from "./prompt";
 
@@ -60,7 +60,7 @@ export async function aiReply(facts: ShopFacts, history: Turn[], text: string): 
 async function once(model: string, facts: ShopFacts, history: Turn[], text: string): Promise<string> {
   const { text: answer, finishReason } = await generateText({
     model,
-    instructions: instructions(facts),
+    instructions: instructions(facts, { english: looksEnglish(text) }),
     messages: [
       ...history.map((t) => ({
         role: t.role === "user" ? ("user" as const) : ("assistant" as const),

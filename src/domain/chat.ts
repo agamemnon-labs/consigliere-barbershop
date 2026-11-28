@@ -333,6 +333,55 @@ export function intentOf(text: string, facts: Pick<ShopFacts, "barbers"> & Parti
 
 const SUGGEST = "Coba tanya: harga haircut, antrean sekarang, Vito kerja di mana, atau cara jadi member.";
 
+const ENGLISH = [
+  "the",
+  "is",
+  "are",
+  "how",
+  "much",
+  "where",
+  "what",
+  "when",
+  "your",
+  "you",
+  "do",
+  "does",
+  "can",
+  "i",
+  "for",
+  "open",
+  "price",
+  "thanks",
+  "please",
+];
+const INDONESIAN = [
+  "yang",
+  "ada",
+  "berapa",
+  "kak",
+  "gimana",
+  "di",
+  "nggak",
+  "mau",
+  "bisa",
+  "aku",
+  "saya",
+  "kalo",
+  "ya",
+  "dong",
+  "harga",
+  "potong",
+  "antre",
+];
+
+/** True when a message is written in English, so the answer should be too. */
+export function looksEnglish(text: string): boolean {
+  const words = normalize(text).split(" ");
+  const en = words.filter((w) => ENGLISH.includes(w)).length;
+  const id = words.filter((w) => INDONESIAN.includes(w)).length;
+  return en >= 2 && en > id;
+}
+
 /** Hides the digits of a PIN or code a customer sent, before the message is logged. */
 export function maskSecrets(text: string): string {
   return text.replace(/\d{4,8}/g, (d) => "•".repeat(d.length));

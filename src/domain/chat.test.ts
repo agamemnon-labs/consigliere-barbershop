@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factsText, intentOf, normalize, ruleReply, type ShopFacts, waLabel } from "./chat";
+import { factsText, intentOf, looksEnglish, normalize, ruleReply, type ShopFacts, waLabel } from "./chat";
 
 const facts: ShopFacts = {
   brand: "Consigliere",
@@ -262,6 +262,15 @@ describe("ruleReply, specific questions", () => {
     expect(ruleReply("yang paling murah berapa", facts)).toContain(
       "Paling murah: Haircut sama barber Regular, 80K",
     );
+  });
+});
+
+describe("looksEnglish", () => {
+  it("tells an English message from casual Indonesian", () => {
+    expect(looksEnglish("hi, where is your shop and how much for a haircut?")).toBe(true);
+    expect(looksEnglish("how much is a haircut")).toBe(true);
+    expect(looksEnglish("kak haircut berapa ya")).toBe(false);
+    expect(looksEnglish("di mana yang buka")).toBe(false);
   });
 });
 

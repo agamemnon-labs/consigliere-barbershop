@@ -28,6 +28,7 @@ async function Barbers() {
   await applyDueLevels(db, today);
   const { barbers, levels } = await barberList(db);
   const levelName = (id: string) => levels.find((l) => l.id === id)?.name ?? "";
+  const levelSlug = (id: string) => levels.find((l) => l.id === id)?.slug ?? null;
   return (
     <ul className="overflow-hidden rounded-2xl border border-rule bg-surface">
       {barbers.map((b) => (
@@ -35,7 +36,12 @@ async function Barbers() {
           <details className="row">
             <summary className="flex min-h-14 items-center justify-between gap-4 px-4 py-3 hover:bg-bg">
               <span className="flex items-center gap-3">
-                <Avatar name={b.name} size="sm" className={b.isActive ? "" : "opacity-50"} />
+                <Avatar
+                  name={b.name}
+                  level={levelSlug(b.levelId)}
+                  size="sm"
+                  className={b.isActive ? "" : "opacity-50"}
+                />
                 <span>
                   <span className={`block font-semibold ${b.isActive ? "" : "text-muted line-through"}`}>
                     {b.name}

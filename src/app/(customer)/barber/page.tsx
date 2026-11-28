@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Avatar } from "@/components/avatar";
 import { ChevronDownIcon } from "@/components/icons";
 import { Screen } from "@/components/screen";
+import { dressFor } from "@/config/brand";
 import { formatShort } from "@/domain/money";
 import { barberWeek, type DayPlan, daysOff, shortDate } from "@/domain/schedule";
 import { type Barber, type Branch, getBarbers, getBranches, getRotation, getToday } from "@/server/catalog";
 
 export const metadata: Metadata = {
   title: "Keluarga kami",
-  description: "Level, harga potong, cabang hari ini, dan jadwal libur setiap barber.",
+  description: "Level dan seragam, harga potong, cabang hari ini, dan jadwal libur setiap barber.",
 };
 
 /** Every barber by level: where they cut today, and their week behind one tap. */
@@ -32,15 +33,22 @@ export default async function BarbersPage() {
   return (
     <Screen back={{ href: "/", label: "Beranda" }}>
       <h1 className="text-[2rem]">Keluarga kami</h1>
-      <p className="mt-2 text-muted">Harga potong ikut level barbernya. Ketuk nama untuk jadwal seminggu</p>
+      <p className="mt-2 text-muted">
+        Harga ikut level, dan levelnya kelihatan dari baju. Ketuk nama untuk jadwal seminggu
+      </p>
 
       <div className="mt-6 flex flex-col gap-8">
         {groups.map((g) => (
           <section key={g.level.id} aria-labelledby={`lvl-${g.level.slug}`}>
-            <header className="mb-3 flex items-baseline justify-between">
-              <h2 id={`lvl-${g.level.slug}`} className="text-xl">
-                {g.level.name}
-              </h2>
+            <header className="mb-3 flex items-end justify-between gap-4">
+              <div>
+                <h2 id={`lvl-${g.level.slug}`} className="text-xl">
+                  {g.level.name}
+                </h2>
+                {dressFor(g.level.slug) ? (
+                  <p className="mt-0.5 text-sm text-muted">{dressFor(g.level.slug)?.wear}</p>
+                ) : null}
+              </div>
               <p className="num font-semibold">{formatShort(g.level.haircutPrice)}</p>
             </header>
             <ul className="divide-y divide-rule rounded-2xl bg-surface">
@@ -75,7 +83,7 @@ function BarberRow({
   return (
     <details className="row" id={barber.slug}>
       <summary className="flex min-h-18 items-center gap-3 px-4 py-3">
-        <Avatar name={barber.name} />
+        <Avatar name={barber.name} level={barber.level.slug} />
         <span className="flex-1">
           <span className="block text-lg font-semibold">{barber.name}</span>
           <span className="block text-sm text-muted">

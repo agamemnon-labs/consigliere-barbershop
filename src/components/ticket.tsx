@@ -1,9 +1,13 @@
+import { Avatar } from "@/components/avatar";
+
 type Props = {
   /** Ticket number for the day, e.g. 14 → "014". */
   number: number;
   /** Branch letter prefix, e.g. "P" for Jl. Pulau Kalimantan. */
   prefix: string;
   barber: string;
+  /** The barber's level slug: shows them in their level's outfit next to the name. */
+  barberLevel?: string | null;
   branch: string;
   /** Estimated minutes until the customer's turn. */
   waitMin: number;
@@ -22,6 +26,7 @@ export function Ticket({
   number,
   prefix,
   barber,
+  barberLevel,
   branch,
   waitMin,
   around,
@@ -43,7 +48,10 @@ export function Ticket({
           <span className="text-4xl text-white/85">{prefix}</span>
           <span className="text-[5.75rem]">{no}</span>
         </p>
-        <p className="mt-auto pb-4 text-lg">dengan {barber}</p>
+        <p className="mt-auto flex items-center gap-2.5 pb-4 text-lg">
+          {barberLevel ? <Avatar name={barber} level={barberLevel} size="sm" /> : null}
+          <span>dengan {barber}</span>
+        </p>
       </div>
       <div className="ticket-tear mx-6" aria-hidden />
       <div className="flex items-end justify-between px-6 pt-4 pb-5">

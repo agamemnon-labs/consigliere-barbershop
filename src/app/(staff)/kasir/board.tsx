@@ -155,7 +155,7 @@ function Column({ queue, catalog }: { queue: BarberQueue; catalog: CatalogServic
       aria-label={`Antrean ${queue.barber.name}`}
     >
       <header className="flex items-center gap-3 px-4 pt-4 pb-3">
-        <Avatar name={queue.barber.name} />
+        <Avatar name={queue.barber.name} level={queue.barber.levelSlug} />
         <div className="flex-1">
           <h2 className="text-xl leading-tight">{queue.barber.name}</h2>
           <p className="text-sm text-muted">{queue.barber.level}</p>

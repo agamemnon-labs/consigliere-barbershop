@@ -100,7 +100,7 @@ export default async function Home() {
         <Link href="/barber" className="block rounded-2xl bg-surface p-4 hover:ring-1 hover:ring-rule-strong">
           <span className="flex flex-wrap gap-2">
             {barbers.slice(0, 5).map((b) => (
-              <Avatar key={b.id} name={b.name} />
+              <Avatar key={b.id} name={b.name} level={b.level.slug} />
             ))}
             {barbers.length > 5 ? (
               <span className="num inline-flex size-12 items-center justify-center rounded-full bg-sunk font-semibold text-muted">

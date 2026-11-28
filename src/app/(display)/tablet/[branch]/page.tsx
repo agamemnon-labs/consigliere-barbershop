@@ -96,7 +96,7 @@ async function Board({ slug }: { slug: string }) {
           return (
             <li key={b.barber.id} className="flex flex-col rounded-3xl bg-surface p-5">
               <div className="flex items-center gap-3">
-                <Avatar name={b.barber.name} size="lg" />
+                <Avatar name={b.barber.name} level={b.barber.levelSlug} size="lg" />
                 <p className="text-3xl font-semibold [font-stretch:110%]">{b.barber.name}</p>
               </div>
               <div className="mt-5">

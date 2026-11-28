@@ -56,7 +56,8 @@ export type ShopFacts = {
   now: string;
   siteUrl: string;
   complaintsWa: string;
-  levels: { name: string; price: number }[];
+  /** `wear`: the level's house dress code, so guests can name a barber by what he wears. */
+  levels: { name: string; price: number; wear?: string | null }[];
   services: FactService[];
   branches: FactBranch[];
   barbers: FactBarber[];
@@ -644,7 +645,8 @@ export function factsText(facts: ShopFacts): string {
   const lines: string[] = [];
   lines.push(`Sekarang: ${facts.now} WITA. Situs: ${facts.siteUrl}`);
   lines.push("", "## Harga haircut per level barber");
-  for (const l of facts.levels) lines.push(`- ${l.name}: ${formatShort(l.price)}`);
+  for (const l of facts.levels)
+    lines.push(`- ${l.name}: ${formatShort(l.price)}${l.wear ? `. Seragam: ${l.wear}` : ""}`);
   lines.push("", "## Layanan");
   for (const s of facts.services) {
     const variants = s.variants.length

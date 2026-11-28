@@ -53,6 +53,31 @@
   --suit-fg: #f4ebdc;
   --suit-muted: #b4c4b2;
 
+  /*
+   * House dress code, one outfit per barber level (Avatar, /barber, ticket). Decorative only:
+   * the level name is always printed next to it. No gold: the executive's mark is the cream
+   * pocket square on a pinstripe.
+   */
+  --vest-regular: #85552f;
+  --vest-senior: #24346e;
+  --vest-premium: #1d5c46;
+  --vest-executive: #1e1915;
+  --shirt-white: #fffcf6;
+  --shirt-blue: #b9cfea;
+  --tie-regular: #3d2a1c;
+  --tie-senior: #3a5bb0;
+  --tie-premium: #1f3a2e;
+  --tie-executive: #1e1915;
+
+  /* Barber portraits: warm skin tones and hair, drawn not photographed. */
+  --skin-1: #eac29c;
+  --skin-2: #d2a079;
+  --skin-3: #b07a52;
+  --skin-4: #8c5a3a;
+  --hair-black: #221a15;
+  --hair-brown: #553a26;
+  --hair-grey: #9c948c;
+
   color-scheme: light;
 }
 

@@ -12,6 +12,7 @@ import { Screen } from "@/components/screen";
 import { Steps } from "@/components/steps";
 import { Ticket } from "@/components/ticket";
 import { Wordmark } from "@/components/wordmark";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Lembar gaya", robots: { index: false } };
 
@@ -118,6 +119,7 @@ export default function StyleSheet() {
           number={21}
           prefix="P"
           barber="Rizal"
+          barberLevel="senior"
           branch="Jl. Pulau Kalimantan"
           waitMin={35}
           around="14.40"
@@ -166,11 +168,21 @@ export default function StyleSheet() {
       </Part>
 
       <Part title="Barber dan ikon">
-        <div className="flex items-center gap-3">
-          <Avatar name="Rizal" size="lg" />
-          <Avatar name="Dimas" size="lg" />
-          <Avatar name="Fikri" size="lg" />
-          <Avatar name="Agus" size="lg" />
+        <ul className="grid grid-cols-2 gap-3">
+          {(Object.keys(brand.dressCode) as (keyof typeof brand.dressCode)[]).map((level, i) => (
+            <li key={level} className="flex items-center gap-3">
+              <Avatar name={["Agus", "Fikri", "Dimas", "Rizal"][i] ?? "A"} level={level} size="lg" />
+              <span className="min-w-0">
+                <span className="block font-semibold capitalize">{level}</span>
+                <span className="block text-sm text-muted">{brand.dressCode[level].wear}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex items-center gap-3">
+          <Avatar name="Rizal" size="md" />
+          <Avatar name="Dimas" size="md" />
+          <span className="text-sm text-muted">Tanpa level: member dan contoh</span>
         </div>
         <div className="mt-4 flex gap-4 text-muted">
           <TicketIcon />

@@ -71,6 +71,7 @@ export async function bookingOptions(db: Database, branchSlug: string, now: Date
       slug: b.barber.slug,
       name: b.barber.name,
       level: b.barber.level,
+      levelSlug: b.barber.levelSlug,
       haircutPrice: levels.find((l) => l.id === b.barber.id)?.haircutPrice ?? 0,
       waitMin: b.waitMin,
       waiting: b.entries.length,
@@ -332,7 +333,11 @@ export async function getTicket(db: Database, bookingId: string, now: Date) {
   const { booking, branch, customer } = row;
 
   const [barber] = booking.barberId
-    ? await db.select({ name: s.barbers.name }).from(s.barbers).where(eq(s.barbers.id, booking.barberId))
+    ? await db
+        .select({ name: s.barbers.name, level: s.barberLevels.slug })
+        .from(s.barbers)
+        .innerJoin(s.barberLevels, eq(s.barbers.levelId, s.barberLevels.id))
+        .where(eq(s.barbers.id, booking.barberId))
     : [];
   const [entry] = await db.select().from(s.queueEntries).where(eq(s.queueEntries.bookingId, booking.id));
 
@@ -369,6 +374,7 @@ export async function getTicket(db: Database, bookingId: string, now: Date) {
     expiresAt: booking.expiresAt,
     branch: { id: branch.id, slug: branch.slug, name: branch.name },
     barber: barber?.name ?? null,
+    barberLevel: barber?.level ?? null,
     name: firstName(customer.name),
     place,
     /** The customer's 1–5 for this visit, once given. */

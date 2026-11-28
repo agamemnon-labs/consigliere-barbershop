@@ -1,3 +1,4 @@
+import { dressFor } from "@/config/brand";
 import "server-only";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { brand } from "@/config/brand";
@@ -118,7 +119,11 @@ export async function shopFacts(db: Database, now: Date, siteUrl: string): Promi
     now: `${shortDate(today)}, ${shopClock(now)}`,
     siteUrl,
     complaintsWa: brand.whatsappComplaints,
-    levels: levels.map((l) => ({ name: l.name, price: l.haircutPrice })),
+    levels: levels.map((l) => ({
+      name: l.name,
+      price: l.haircutPrice,
+      wear: dressFor(l.slug)?.wear ?? null,
+    })),
     services: factServices,
     branches: factBranches,
     barbers: factBarbers,

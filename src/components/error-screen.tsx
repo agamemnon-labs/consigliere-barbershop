@@ -11,7 +11,7 @@ import { Wordmark } from "./wordmark";
 function sendErrorReport(error: unknown) {
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
   if (error instanceof Error && "digest" in error && error.digest) return;
-  import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
+  void import("@/sentry-browser").then(({ captureException }) => captureException(error));
 }
 
 /** What a visitor sees when a screen crashes: one sentence and one way out. */

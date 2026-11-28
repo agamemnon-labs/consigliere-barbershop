@@ -51,6 +51,7 @@ All four of check, typecheck, test and build must pass before a push. CI runs th
   - Path-dependent UI in a shared layout (the customer tabs) renders per request behind `await connection()`. A prerendered copy shipped on Vercel with no tab marked and broke hydration on the live home (React #418).
   - A visually hidden (`sr-only`) input inside a card label needs `relative` on the label, or focus and taps land in the wrong place. In e2e, click the card (`locator("label", { hasText })`), then assert the input is checked.
   - Heavy client SDKs load inside an effect with `import()`, never at the top of a client component: a static `@supabase/supabase-js` import put ~65 KB gzipped on every page's first load.
+  - Browser Sentry goes through `src/sentry-browser.ts` (named imports from `@sentry/browser`). Any `import("@sentry/nextjs")` or `import("@sentry/browser")` namespace in client code ships replay, feedback and tracing too: ~180 KB gzipped instead of ~30 KB.
   - Every screen has one `<main>` and an `h1` (visually hidden if the design has none); fixed bottom bars sit inside `<main>` and site-wide strips are labelled `<aside>`s, or axe flags content outside landmarks. Links inside a sentence are underlined, never colour only. Check with `axe-core` plus a 44 px tap-target sweep before shipping UI.
   - A `<Suspense>` skeleton matches the height of what streams in, or the footer jumps (CLS).
   - Grid children default to `min-width: auto`, so a `<select>` with long options pushes the grid wider than its column. Use `grid-cols-1` and `min-w-0` on controls.

@@ -33,7 +33,11 @@ export default async function TabletPage({ params }: PageProps<"/tablet/[branch]
       <header className="flex items-center justify-between gap-6">
         <div className="flex items-center gap-5">
           <Wordmark size="lg" />
-          <span className="text-2xl text-muted">{branch.name}</span>
+          {/* The wordmark is the visual title; this names the screen for assistive tech. */}
+          <h1 className="sr-only">Antrean {branch.name}</h1>
+          <span aria-hidden className="text-2xl text-muted">
+            {branch.name}
+          </span>
         </div>
         <div className="flex items-center gap-8">
           <LiveRefresh branchId={branch.id} />

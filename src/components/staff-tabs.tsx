@@ -14,7 +14,7 @@ export function StaffTabs({ tabs, label }: { tabs: readonly Tab[]; label: string
   const path = usePathname();
   return (
     <nav aria-label={label} className="px-4 sm:px-6">
-      <ul className="flex flex-wrap gap-x-5">
+      <ul className="-mx-2 flex flex-wrap gap-x-1">
         {tabs.map((t) => {
           const active = t.exact ? path === t.href : path.startsWith(t.href);
           return (
@@ -22,13 +22,13 @@ export function StaffTabs({ tabs, label }: { tabs: readonly Tab[]; label: string
               <Link
                 href={t.href as "/"}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 items-center text-[0.9375rem] transition-colors ${
+                className={`relative flex min-h-12 min-w-12 items-center justify-center px-2 text-[0.9375rem] transition-colors ${
                   active ? "font-medium text-fg" : "text-muted hover:text-fg"
                 }`}
               >
                 {t.label}
                 {active ? (
-                  <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent" />
+                  <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent" />
                 ) : null}
               </Link>
             </li>

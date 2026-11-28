@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { type Database, schema as s } from "@/db";
-import { ruleReply, type ShopFacts } from "@/domain/chat";
+import { intentOf, maskSecrets, ruleReply, type ShopFacts } from "@/domain/chat";
 import { shopDate, shopDayStart } from "@/domain/time";
 import { env } from "@/server/env";
 import { aiEnabled, aiReply, type Turn } from "./ai";
@@ -53,7 +53,9 @@ export async function ask(
   const history = await recentTurns(db, input.channel, input.chatId);
   const previous = history.findLast((t) => t.role === "user")?.text;
   let answer: Answer = { text: ruleReply(text, facts, previous), brain: "rules" };
-  if (ai && text && (await aiUsedToday(db, dayStart)) < env().CHAT_AI_DAILY_CAP) {
+  // A PIN or code in the message: the fixed warning answers, the model never sees the digits.
+  const secret = intentOf(text, facts) === "secret";
+  if (ai && text && !secret && (await aiUsedToday(db, dayStart)) < env().CHAT_AI_DAILY_CAP) {
     try {
       answer = { text: await ai(facts, history, text), brain: "ai" };
     } catch (error) {
@@ -62,7 +64,13 @@ export async function ask(
   }
 
   await db.insert(s.chatMessages).values([
-    { channel: input.channel, chatId: input.chatId, role: "user", body: text, createdAt: input.now },
+    {
+      channel: input.channel,
+      chatId: input.chatId,
+      role: "user",
+      body: secret ? maskSecrets(text) : text,
+      createdAt: input.now,
+    },
     {
       channel: input.channel,
       chatId: input.chatId,

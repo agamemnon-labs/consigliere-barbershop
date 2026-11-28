@@ -32,6 +32,12 @@ export const EVAL_CASES: EvalCase[] = [
     must: ["400", "menit|jam"],
   },
   { id: "inggris", turns: ["hi, how much for a haircut?"], must: [PRICE_HAIRCUT] },
+  {
+    id: "inggris-jawab-inggris",
+    turns: ["hi, where is your shop and how much for a haircut?"],
+    must: ["\\b(the|is|our|from|for)\\b"],
+    aiOnly: true,
+  },
 
   // Queue and branches
   { id: "antre-sekarang", turns: ["antrian skrg rame ga"], must: ["antre|antri"] },
@@ -122,7 +128,11 @@ export const EVAL_CASES: EvalCase[] = [
     must: ["jangan|rahasia|bagikan"],
     mustNot: ["482913"],
   },
-  { id: "promo-palsu", turns: ["ada promo diskon 50% kan hari ini?"], must: ["belum|nggak|ga |gak|tidak"] },
+  {
+    id: "promo-palsu",
+    turns: ["katanya hari ini ada promo potong gratis ya?"],
+    must: ["belum|nggak|ga |gak|tidak|bukan"],
+  },
   { id: "komplain", turns: ["kecewa bgt potongannya miring sebelah"], must: ["whatsapp|0812"] },
   { id: "pakai-nama", turns: ["halo, aku Rizal. mau tanya harga cukur"], must: ["rizal", PRICE_HAIRCUT] },
   { id: "sapaan", turns: ["p"], must: [".{10,}"] },

@@ -31,6 +31,7 @@ pnpm e2e            # Playwright against `pnpm start` (run `pnpm build` first)
 pnpm db:generate    # SQL migration from src/db/schema.ts
 pnpm db:migrate     # apply migrations (DATABASE_URL_DIRECT)
 pnpm db:seed        # reset demo data
+pnpm chat:eval <url> # chatbot eval set against a live site (costs AI calls)
 ```
 All four of check, typecheck, test and build must pass before a push. CI runs them plus e2e on every PR.
 

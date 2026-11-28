@@ -263,7 +263,7 @@ export function intentOf(text: string, facts: Pick<ShopFacts, "barbers"> & Parti
   if (barbersIn(t, facts.barbers).length > 0) return "barber";
   const namesLevel = facts.levels ? levelIn(t, facts.levels) !== undefined : false;
   if (
-    has(t, ["level", "tier"]) ||
+    has(t, ["level", "tier", "rompi", "jas", "seragam", "kemeja"]) ||
     (has(t, ["beda", "bedanya", "perbedaan"]) && (namesLevel || has(t, ["barber"])))
   )
     return "levels";
@@ -454,8 +454,14 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
     case "payment":
       return `Consigliere nontunai, jadi nggak terima uang cash. Ambil nomor online bayarnya pakai QRIS (scan dari aplikasi bank atau e-wallet apa aja). Di kasir bisa kartu debit/kredit, QRIS, atau saldo member.\n\nAmbil nomor: ${site}/antre`;
     case "levels": {
-      const rows = facts.levels.map((l) => `- ${l.name}: ${formatShort(l.price)}`).join("\n");
-      return `Layanan haircut-nya sama di semua level: potong, cuci, pijat, dan styling. Bedanya di jam terbang barbernya, makin tinggi levelnya makin berpengalaman:\n${rows}\n\nKenalan sama barbernya: ${site}/barber`;
+      const t = normalize(text);
+      const rows = facts.levels
+        .map((l) => `- ${l.name}: ${formatShort(l.price)}${l.wear ? `, ${l.wear.toLowerCase()}` : ""}`)
+        .join("\n");
+      const lead = has(t, ["rompi", "jas", "seragam", "kemeja", "baju"])
+        ? "Level barber kelihatan dari seragamnya:"
+        : "Layanan haircut-nya sama di semua level: potong, cuci, pijat, dan styling. Bedanya di jam terbang barbernya, makin tinggi levelnya makin berpengalaman:";
+      return `${lead}\n${rows}\n\nKenalan sama barbernya: ${site}/barber`;
     }
     case "product":
       return "Produk seperti pomade belum ada di daftar yang bisa aku jawab, kak. Tanya langsung ke kasir pas datang ya, nanti dibantu.";

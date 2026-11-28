@@ -55,6 +55,7 @@ export const EVAL_CASES: EvalCase[] = [
     turns: ["bedanya barber regular sama executive apa"],
     must: [PRICE_HAIRCUT, "125"],
   },
+  { id: "seragam", turns: ["barber yg rompi biru dongker itu level apa"], must: ["senior"] },
 
   // Taking a number
   { id: "cara-antre", turns: ["gmn cara ambil nomor antrian"], must: ["/antre"] },

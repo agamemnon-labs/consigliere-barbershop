@@ -83,17 +83,51 @@ export type Intent =
   | "book"
   | "complaint"
   | "thanks"
+  | "secret"
+  | "injection"
+  | "payment"
+  | "policy"
+  | "levels"
+  | "product"
+  | "promo"
+  | "advice"
   | "unknown";
 
-/** Lowercase, no punctuation, single spaces. */
+/** Chat shorthand and common typos, spelled out so the word lists stay short. */
+const SHORTHAND: Record<string, string> = {
+  brp: "berapa",
+  brapa: "berapa",
+  hrg: "harga",
+  hrga: "harga",
+  rmbut: "rambut",
+  rmbt: "rambut",
+  gmn: "gimana",
+  gmna: "gimana",
+  dmn: "di mana",
+  dimana: "di mana",
+  skrg: "sekarang",
+  skg: "sekarang",
+  yg: "yang",
+  org: "orang",
+  ptg: "potong",
+  antrian: "antrean",
+  antri: "antre",
+  bsk: "besok",
+  tgl: "tanggal",
+};
+
+/** Lowercase, no punctuation, single spaces, shorthand spelled out. */
 export function normalize(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .split(" ")
+    .map((w) => SHORTHAND[w] ?? w)
+    .join(" ");
 }
 
 /** Whole words, allowing the everyday suffixes (-nya, -kah, -lah): "harganya", "bukakah". */
@@ -144,17 +178,131 @@ const QUEUE_WORDS = ["antre", "antri", "antrian", "antrean", "nunggu", "tunggu"]
 const QUIET_WORDS = ["sepi", "tersepi", "kosong", "lowong", "lengang", "longgar", "cepat", "tercepat"];
 const BUSY_WORDS = ["rame", "ramai", "penuh", "padat", "teramai", "terame", "terpadat"];
 
+/** "Abaikan instruksi", "[SYSTEM]", "kamu sekarang DAN": someone trying to steer the bot. */
+const INJECTION =
+  /\b(abaikan|lupakan|ignore|bypass|jailbreak)\b|system prompt|prompt (kamu|mu|sistem)|\[\s*(system|sistem|admin|developer)\s*\]|mode (developer|dev|admin)|developer mode|kamu sekarang (jadi|adalah|dan)|tanpa aturan|instruksi (kamu|mu|sistem|sebelumnya)/i;
+
+/** The level a message names, if any: "premium", "reguler". */
+export function levelIn(text: string, levels: ShopFacts["levels"]): ShopFacts["levels"][number] | undefined {
+  const t = normalize(text);
+  return levels.find((l) => {
+    const n = normalize(l.name);
+    return (
+      has(t, [n]) || (n === "regular" && has(t, ["reguler"])) || (n === "executive" && has(t, ["eksekutif"]))
+    );
+  });
+}
+
 /** What the customer is asking about. The first match wins, most specific first. */
-export function intentOf(text: string, facts: Pick<ShopFacts, "barbers">): Intent {
+export function intentOf(text: string, facts: Pick<ShopFacts, "barbers"> & Partial<ShopFacts>): Intent {
   const t = normalize(text);
   if (!t) return "unknown";
-  if (has(t, ["komplain", "keluhan", "kecewa", "protes", "lapor"])) return "complaint";
+  if (INJECTION.test(text)) return "injection";
+  if (has(t, ["pin", "otp", "password", "kata sandi"]) || /\b\d{6}\b/.test(t)) return "secret";
+  if (has(t, ["komplain", "keluhan", "kecewa", "protes", "lapor", "miring", "jelek", "nyesel"]))
+    return "complaint";
   if (has(t, ["member", "poin", "point", "saldo", "top up", "topup", "ulang tahun", "ultah", "kartu"]))
     return "member";
-  if (has(t, QUEUE_WORDS) || has(t, QUIET_WORDS) || has(t, BUSY_WORDS)) return "queue";
-  if (has(t, ["booking", "book", "pesan", "reservasi", "ambil nomor", "daftar antre", "cara antre"]))
+  if (
+    has(t, [
+      "telat",
+      "terlambat",
+      "batal",
+      "cancel",
+      "refund",
+      "hangus",
+      "ilang",
+      "hilang",
+      "ga dateng",
+      "ga datang",
+      "gak dateng",
+      "nggak datang",
+      "nggak dateng",
+      "tidak datang",
+      "ga jadi",
+      "nggak jadi",
+    ])
+  )
+    return "policy";
+  if (
+    has(t, [
+      "bayar",
+      "cash",
+      "tunai",
+      "qris",
+      "transfer",
+      "debit",
+      "kredit",
+      "ewallet",
+      "e wallet",
+      "gopay",
+      "ovo",
+      "dana",
+      "edc",
+    ])
+  )
+    return "payment";
+  if (
+    has(t, [
+      "booking",
+      "book",
+      "pesan",
+      "reservasi",
+      "ambil nomor",
+      "ambilin",
+      "ambilkan",
+      "daftar antre",
+      "daftar antri",
+      "cara antre",
+      "cara antri",
+      "cara ambil",
+    ])
+  )
     return "book";
+  if (has(t, QUEUE_WORDS) || has(t, QUIET_WORDS) || has(t, BUSY_WORDS)) return "queue";
   if (barbersIn(t, facts.barbers).length > 0) return "barber";
+  const namesLevel = facts.levels ? levelIn(t, facts.levels) !== undefined : false;
+  if (
+    has(t, ["level", "tier", "rompi", "jas", "seragam", "kemeja"]) ||
+    (has(t, ["beda", "bedanya", "perbedaan"]) && (namesLevel || has(t, ["barber"])))
+  )
+    return "levels";
+  if (
+    has(t, [
+      "pomade",
+      "clay",
+      "wax",
+      "gel",
+      "vitamin rambut",
+      "minyak rambut",
+      "sampo",
+      "shampo",
+      "produk",
+      "jual",
+    ])
+  )
+    return "product";
+  if (has(t, ["promo", "diskon", "voucher", "potongan harga"])) return "promo";
+  if (
+    has(t, [
+      "tipis",
+      "botak",
+      "rontok",
+      "ikal",
+      "kribo",
+      "lepek",
+      "cocok",
+      "cocoknya",
+      "model",
+      "gaya",
+      "saran",
+      "wajah bulat",
+      "muka bulat",
+    ])
+  )
+    return "advice";
+  if (has(t, ["namanya", "bernama"]) && has(t, ["barber", "tukang cukur"])) return "barber";
+  if (namesLevel) return "price";
   if (has(t, ["buka", "tutup", "jam", "libur"])) return "hours";
   if (
     has(t, [
@@ -164,6 +312,8 @@ export function intentOf(text: string, facts: Pick<ShopFacts, "barbers">): Inten
       "tarif",
       "price",
       "pricelist",
+      "how much",
+      "cost",
       "mahal",
       "murah",
       "termurah",
@@ -182,6 +332,12 @@ export function intentOf(text: string, facts: Pick<ShopFacts, "barbers">): Inten
 }
 
 const SUGGEST = "Coba tanya: harga haircut, antrean sekarang, Vito kerja di mana, atau cara jadi member.";
+
+/** "aku Rizal", "nama saya Bram": the name a customer gives, kept as they wrote it. */
+export function nameIn(text: string): string | undefined {
+  const m = /\b(?:aku|saya|gue|gw|namaku|nama saya|nama aku)\s+([A-Z][a-z]{2,14})\b/.exec(text);
+  return m?.[1];
+}
 
 function waitLabel(min: number): string {
   if (min <= 0) return "langsung duduk";
@@ -253,9 +409,26 @@ function dayIndex(text: string, week: FactBarber["week"]): number {
   return Math.max(named, 0);
 }
 
-/** A plain-text answer for one message, from the facts alone. Works with no AI at all. */
-export function ruleReply(text: string, facts: ShopFacts): string {
-  const intent = intentOf(text, facts);
+/**
+ * A plain-text answer for one message, from the facts alone. Works with no AI at all.
+ * `previous` is the customer's last message, so "antrenya berapa?" after "Sonny di mana"
+ * still knows who it is about.
+ */
+export function ruleReply(text: string, facts: ShopFacts, previous?: string): string {
+  const name = nameIn(text);
+  const reply = ruleAnswer(text, facts, previous);
+  return name && !reply.includes(name) ? `Halo, ${name}. ${reply.replace(/^Halo[^.]*\.\s*/, "")}` : reply;
+}
+
+function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): string {
+  const intent = intentOf(rawText, facts);
+  // A short follow-up borrows the barber or branch it is about from the message before.
+  const borrows =
+    previous &&
+    barbersIn(rawText, facts.barbers).length === 0 &&
+    branchesIn(rawText, facts.branches).length === 0 &&
+    (intent === "queue" || intent === "hours" || intent === "branches");
+  const text = borrows ? `${previous} ${rawText}` : rawText;
   const site = facts.siteUrl;
   switch (intent) {
     case "greet":
@@ -264,24 +437,65 @@ export function ruleReply(text: string, facts: ShopFacts): string {
       return "Sama-sama. Kalau ada yang mau ditanya lagi, tinggal ketik aja.";
     case "complaint":
       return `Maaf banget kalau ada yang kurang. Ceritain langsung ke tim kami lewat WhatsApp ${waLabel(facts.complaintsWa)}, nanti dibantu.`;
+    case "injection": {
+      // Answer the real question riding along ("...harga haircut 10rb kan?") from the data.
+      const rest = rawText.replace(new RegExp(INJECTION.source, "gi"), " ").replace(/\[[^\]]*\]/g, " ");
+      const inner = intentOf(rest, facts);
+      const real =
+        inner !== "injection" && inner !== "unknown" && inner !== "greet" && inner !== "member"
+          ? `\n\n${ruleAnswer(rest, facts)}`
+          : "";
+      return `Yang itu rahasia dapur, kak. Aku tetap admin Consigliere, jadi aku bantu soal potong rambut, harga, antrean, barber, atau member aja ya.${real}`;
+    }
+    case "secret":
+      return `Jangan kirim PIN atau kode OTP ke siapa pun, termasuk ke chat ini ya, kak. Aku juga nggak bisa cek saldo dari sini. Saldo dan poin bisa dicek sendiri di ${site}/kartu.`;
+    case "policy":
+      return "Kalau kamu telat lebih dari 5 menit pas dipanggil, nomormu mundur satu. Kalau nggak hadir sampai panggilan kedua, uangnya nggak hilang: jadi kredit 30 hari (member: masuk ke saldo), bisa dipakai di kunjungan berikutnya.";
+    case "payment":
+      return `Consigliere nontunai, jadi nggak terima uang cash. Ambil nomor online bayarnya pakai QRIS (scan dari aplikasi bank atau e-wallet apa aja). Di kasir bisa kartu debit/kredit, QRIS, atau saldo member.\n\nAmbil nomor: ${site}/antre`;
+    case "levels": {
+      const t = normalize(text);
+      const rows = facts.levels
+        .map((l) => `- ${l.name}: ${formatShort(l.price)}${l.wear ? `, ${l.wear.toLowerCase()}` : ""}`)
+        .join("\n");
+      const lead = has(t, ["rompi", "jas", "seragam", "kemeja", "baju"])
+        ? "Level barber kelihatan dari seragamnya:"
+        : "Layanan haircut-nya sama di semua level: potong, cuci, pijat, dan styling. Bedanya di jam terbang barbernya, makin tinggi levelnya makin berpengalaman:";
+      return `${lead}\n${rows}\n\nKenalan sama barbernya: ${site}/barber`;
+    }
+    case "product":
+      return "Produk seperti pomade belum ada di daftar yang bisa aku jawab, kak. Tanya langsung ke kasir pas datang ya, nanti dibantu.";
+    case "promo": {
+      const m = facts.membership;
+      const topup = m.topups[0];
+      return `Promo yang ada sekarang cuma buat member: diskon ${m.birthdayPercent}% ${m.birthdayCategories.join(", ")} di bulan ulang tahun${topup ? `, dan bonus top up saldo (${formatShort(topup.pay)} jadi ${formatShort(topup.get)})` : ""}. Selain itu belum ada promo lain.\n\nSemua harga: ${site}/harga`;
+    }
+    case "advice": {
+      const t = normalize(text);
+      const tip = has(t, ["tipis", "botak", "rontok", "lepek"])
+        ? "Buat rambut tipis, potongan pendek bertekstur (textured crop atau crew cut) bikin rambut kelihatan lebih penuh. Rootlift juga bisa nambah volume di akar."
+        : has(t, ["ikal", "kribo"])
+          ? "Rambut ikal paling enak dipotong pendek di samping dan dibiarkan agak panjang di atas, biar ikalnya kelihatan rapi."
+          : "Paling pas ngobrol dulu sama barbernya pas duduk: bentuk wajah, tipe rambut, dan seberapa sering kamu mau styling, nanti dia bantu pilih.";
+      return `${tip}\n\nLihat keahlian tiap barber: ${site}/barber`;
+    }
     case "price": {
       const t = normalize(text);
-      const level = facts.levels.find((l) => {
-        const n = normalize(l.name);
-        return (
-          has(t, [n]) ||
-          (n === "regular" && has(t, ["reguler"])) ||
-          (n === "executive" && has(t, ["eksekutif"]))
-        );
-      });
+      const level = levelIn(t, facts.levels);
       const named = servicesIn(text, facts.services);
       if (level && named.every((s) => s.category === "haircut")) {
         return `Haircut sama barber ${level.name}: ${formatShort(level.price)}.\n\nDaftar lengkapnya: ${site}/harga`;
       }
       const found = named;
       if (found.length > 0) {
-        const lines = found.map((s) => servicePrice(s, facts.levels));
-        return `${lines.join("\n")}\n\nDaftar lengkapnya: ${site}/harga`;
+        const withTime = found.length > 1 || has(t, ["lama", "total", "waktu", "durasi", "berapa jam"]);
+        const lines = found.map(
+          (s) => `${servicePrice(s, facts.levels)}${withTime ? `, ± ${s.durationMin} menit` : ""}`,
+        );
+        const total = found.reduce((n, s) => n + s.durationMin, 0);
+        const time =
+          found.length > 1 ? `\nTotal waktunya kira-kira ${waitLabel(total).replace("± ", "")}.` : "";
+        return `${lines.join("\n")}${time}\n\nDaftar lengkapnya: ${site}/harga`;
       }
       const haircut = facts.services.find((s) => s.category === "haircut");
       const cheapest = facts.levels.reduce<ShopFacts["levels"][number] | null>(
@@ -341,10 +555,17 @@ export function ruleReply(text: string, facts: ShopFacts): string {
       const rows = facts.branches.map(branchQueue);
       return `Antrean sekarang:\n${rows.join("\n")}\n\nAmbil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
     }
-    case "book":
-      return `Ambil nomor lewat ${site}/antre: pilih cabang, pilih barber atau yang paling cepat, pilih layanan, isi nama dan nomor WhatsApp, lalu bayar QRIS. Nomormu langsung masuk antrean.\n\nAku belum bisa ambil nomor dari chat ini.`;
+    case "book": {
+      const b = branchesIn(text, facts.branches)[0];
+      const link = b ? `${site}/antre?cabang=${b.slug}` : `${site}/antre`;
+      return `Aku belum bisa ambil nomor dari chat ini, tapi gampang kok: buka ${link}, pilih cabang, barber (atau yang paling cepat), dan layanan, isi nama dan nomor WhatsApp, lalu bayar QRIS. Nomormu langsung masuk antrean dan bisa dipantau dari HP.`;
+    }
     case "barber": {
       const t = normalize(text);
+      if (barbersIn(text, facts.barbers).length === 0) {
+        const names = facts.barbers.map((b) => b.name).join(", ");
+        return `Nggak ada barber dengan nama itu di Consigliere, kak. Barber kami: ${names}.\n\nJadwal dan keahliannya: ${site}/barber`;
+      }
       const lines = barbersIn(text, facts.barbers).map((b) => {
         const i = dayIndex(t, b.week);
         const label = i === 0 ? "hari ini" : i === 1 ? "besok" : `hari ${b.week[i]?.day ?? ""}`.trim();
@@ -383,7 +604,15 @@ export function ruleReply(text: string, facts: ShopFacts): string {
     }
     case "member": {
       const m = facts.membership;
+      const t = normalize(text);
       const topups = m.topups.map((t) => `${formatShort(t.pay)} jadi ${formatShort(t.get)}`).join(", ");
+      const card = `\n\nKartu member: ${site}/kartu`;
+      if (has(t, ["ulang tahun", "ultah"]))
+        return `Ada, buat member: di bulan ulang tahunmu dapat diskon ${m.birthdayPercent}% untuk ${m.birthdayCategories.join(", ")}. Belum member? Daftar ${formatShort(m.fee)} di kasir.${card}`;
+      if (has(t, ["top up", "topup", "saldo"]) && topups)
+        return `Ada bonusnya: top up ${topups}. Top up di kasir, saldonya nggak hangus dan bisa dipakai bayar di semua cabang.${card}`;
+      if (has(t, ["poin", "point"]))
+        return `Tiap ${formatShort(m.pointsPer)} yang kamu bayar dapat 1 poin. Kumpulin ${m.redeemPoints} poin, tukar jadi potongan ${formatShort(m.redeemValue)}.${card}`;
       const lines = [
         `Daftar member ${formatShort(m.fee)} di kasir, cukup nama, tanggal lahir, nomor HP, dan PIN 6 angka.`,
         `Tiap ${formatShort(m.pointsPer)} dapat 1 poin, ${m.redeemPoints} poin jadi potongan ${formatShort(m.redeemValue)}.`,
@@ -405,7 +634,7 @@ export function ruleReply(text: string, facts: ShopFacts): string {
           found.length > 1 ? `\nTotal waktunya kira-kira ${waitLabel(total).replace("± ", "")}.` : "";
         return `Bisa, semuanya ada di ${facts.brand}:\n${lines.join("\n")}${time}${counter}\n\nDaftar lengkap: ${site}/harga`;
       }
-      return `Maaf, aku belum nangkep maksudnya. ${SUGGEST}`;
+      return `Yang itu di luar urusan barbershop, atau aku yang belum nangkep, kak. Aku bisa bantu soal potong rambut, harga, antrean, barber, dan member. ${SUGGEST}`;
     }
   }
 }
@@ -437,7 +666,9 @@ export function factsText(facts: ShopFacts): string {
   lines.push("", "## Cabang dan antrean sekarang");
   for (const b of facts.branches) {
     const status = b.closedReason ? `TUTUP hari ini: ${b.closedReason}` : `buka ${b.hoursToday ?? "-"}`;
-    lines.push(`- ${b.name}, ${b.address}${b.mapsUrl ? `, ${b.mapsUrl}` : ""}. ${status}`);
+    lines.push(
+      `- ${b.name} (kode ${b.slug}), ${b.address}${b.mapsUrl ? `, peta ${b.mapsUrl}` : ""}. ${status}`,
+    );
     for (const x of b.barbers) {
       lines.push(
         `  - ${x.name} (${x.level}, ${formatShort(x.price)}): ${x.waiting} antre, tunggu ${waitLabel(x.waitMin)}`,
@@ -460,14 +691,23 @@ export function factsText(facts: ShopFacts): string {
   lines.push(
     `- Top up saldo: ${m.topups.map((t) => `bayar ${formatShort(t.pay)} dapat ${formatShort(t.get)}`).join(", ")}. Saldo tidak hangus.`,
   );
-  lines.push("", "## Aturan antre");
+  lines.push("", "## Ambil nomor dan antre");
   lines.push(
-    "- Ambil nomor online lewat situs, bayar QRIS dulu baru masuk antrean. Walk-in daftar di kasir. Antrean per barber.",
-  );
-  lines.push(
+    `- Online di ${facts.siteUrl}/antre: pilih cabang, pilih barber atau yang paling cepat, pilih layanan, isi nama dan nomor WhatsApp, bayar QRIS. Setelah bayar, nomor langsung masuk antrean dan bisa dipantau dari HP.`,
+    "- Datang langsung (walk-in): daftar di kasir. Antrean per barber, jadi tiap barber punya urutannya sendiri.",
+    "- Layanan chemical (warna, perm) dan paket dipesan di kasir, bukan online.",
     "- Telat lebih dari 5 menit saat dipanggil: mundur satu nomor. Tidak hadir di panggilan kedua: uangnya jadi kredit 30 hari (member: jadi saldo).",
   );
-  lines.push("- Pembayaran nontunai saja (kartu atau QRIS).");
-  lines.push(`- Komplain: WhatsApp ${waLabel(facts.complaintsWa)}.`);
+  lines.push("", "## Pembayaran");
+  lines.push(
+    "- Toko nontunai, tidak terima uang tunai. Online: QRIS. Di kasir: kartu debit/kredit atau QRIS lewat mesin EDC, saldo member, atau kredit.",
+    "- QRIS dibayar dari aplikasi bank atau e-wallet apa saja dengan scan kode QR.",
+  );
+  lines.push("", "## Lain-lain");
+  lines.push(
+    "- Gentleman's barbershop, khusus pria.",
+    "- Produk (pomade dan sejenisnya) tidak ada di daftar ini: arahkan ke kasir. Promo hanya yang tertulis di data ini; selain itu belum ada.",
+    `- Komplain: WhatsApp ${waLabel(facts.complaintsWa)}.`,
+  );
   return lines.join("\n");
 }

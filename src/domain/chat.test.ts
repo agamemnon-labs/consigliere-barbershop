@@ -121,7 +121,8 @@ describe("intentOf", () => {
     it(`"${text}" is ${intent}`, () => expect(intentOf(text, facts)).toBe(intent));
   }
   it("does not mistake a word that only starts like a greeting", () => {
-    expect(intentOf("pomade ada?", facts)).toBe("unknown");
+    expect(intentOf("pinggir ada?", facts)).toBe("unknown");
+    expect(intentOf("pomade ada?", facts)).toBe("product");
   });
 });
 

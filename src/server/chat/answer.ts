@@ -50,9 +50,10 @@ export async function ask(
   const facts = await shopFacts(db, input.now, input.siteUrl);
   const ai = options.ai === undefined ? (aiEnabled() ? aiReply : null) : options.ai;
 
-  let answer: Answer = { text: ruleReply(text, facts), brain: "rules" };
+  const history = await recentTurns(db, input.channel, input.chatId);
+  const previous = history.findLast((t) => t.role === "user")?.text;
+  let answer: Answer = { text: ruleReply(text, facts, previous), brain: "rules" };
   if (ai && text && (await aiUsedToday(db, dayStart)) < env().CHAT_AI_DAILY_CAP) {
-    const history = await recentTurns(db, input.channel, input.chatId);
     try {
       answer = { text: await ai(facts, history, text), brain: "ai" };
     } catch (error) {

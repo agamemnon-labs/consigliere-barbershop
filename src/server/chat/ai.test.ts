@@ -17,6 +17,15 @@ describe("modelUnavailable", () => {
     expect(modelUnavailable(error)).toBe(true);
     expect(modelUnavailable({ statusCode: 404, message: "Model not found" })).toBe(true);
   });
+  it("moves on when a free model's per-minute limit is spent", () => {
+    expect(
+      modelUnavailable({
+        statusCode: 429,
+        message:
+          "Rate limit exceeded for google/gemini-2.5-flash: this team's limit of 5 requests per minute",
+      }),
+    ).toBe(true);
+  });
   it("stops on a timeout or an outage, which the next model would hit too", () => {
     expect(modelUnavailable(new Error("The operation timed out"))).toBe(false);
     expect(modelUnavailable({ statusCode: 500, message: "Internal error" })).toBe(false);

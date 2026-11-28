@@ -22,11 +22,16 @@ export function chatModels(list = env().CHAT_MODEL): string[] {
     .filter(Boolean);
 }
 
-/** The account may not use this model (free tier, unknown id): worth trying the next one. */
+/**
+ * The account may not use this model right now (free tier, unknown id, or its per-minute
+ * limit is spent): worth trying the next one. Free-tier models each have their own small
+ * per-minute limit, so two customers chatting at once used to drop the second to rules.
+ */
 export function modelUnavailable(error: unknown): boolean {
   const e = error as { statusCode?: number; message?: string } | null;
-  if (e?.statusCode === 401 || e?.statusCode === 403 || e?.statusCode === 404) return true;
-  return /free tier|not found|no_providers|does not have access/i.test(e?.message ?? "");
+  if (e?.statusCode === 401 || e?.statusCode === 403 || e?.statusCode === 404 || e?.statusCode === 429)
+    return true;
+  return /free tier|not found|no_providers|does not have access|rate limit/i.test(e?.message ?? "");
 }
 
 /**

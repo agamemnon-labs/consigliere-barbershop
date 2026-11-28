@@ -152,7 +152,7 @@ export function BookingFlow({
                 value={b.id}
                 checked={barberId === b.id}
                 onChange={() => setBarberId(b.id)}
-                lead={<Avatar name={b.name} />}
+                lead={<Avatar name={b.name} level={b.levelSlug} />}
                 title={b.name}
                 tag={b.level}
                 detail={b.waiting > 0 ? `${b.waiting} antre, ± ${b.waitMin} mnt` : "Kursi kosong"}
@@ -253,7 +253,7 @@ export function BookingFlow({
 
           <section className="mt-6 rounded-2xl bg-surface p-4" aria-label="Ringkasan">
             <div className="flex items-center gap-3 border-b border-rule pb-3">
-              {barber ? <Avatar name={barber.name} size="sm" /> : null}
+              {barber ? <Avatar name={barber.name} level={barber.levelSlug} size="sm" /> : null}
               <p className="flex-1">
                 <span className="block font-semibold">{barber?.name ?? "Barber"}</span>
                 <span className="block text-sm text-muted">

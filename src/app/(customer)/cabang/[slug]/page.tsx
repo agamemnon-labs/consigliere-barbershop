@@ -154,7 +154,7 @@ function BarberRows({ barbers, live }: { barbers: Barber[]; live?: Map<string, L
         const q = live?.get(b.slug);
         return (
           <li key={b.id} className="flex min-h-20 items-center gap-3 px-4 py-3">
-            <Avatar name={b.name} />
+            <Avatar name={b.name} level={b.level.slug} />
             <div className="min-w-0 flex-1">
               <p className="flex items-baseline gap-2">
                 <span className="text-lg font-semibold">{b.name}</span>

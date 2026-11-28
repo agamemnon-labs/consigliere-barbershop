@@ -138,6 +138,7 @@ function InLine({ ticket, place, now }: { ticket: Ticket; place: Place; now: Dat
       prefix={place.prefix}
       number={place.number}
       barber={barber}
+      barberLevel={ticket.barberLevel}
       branch={ticket.branch.name}
       waitMin={place.status === "waiting" ? place.waitMin : 0}
       around={around}

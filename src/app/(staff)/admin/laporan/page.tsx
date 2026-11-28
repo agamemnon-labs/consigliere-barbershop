@@ -265,7 +265,7 @@ function Panel({
         {csv ? (
           <a
             href={csv}
-            className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-blue hover:bg-blue-soft/50"
+            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-medium text-blue hover:bg-blue-soft/50"
           >
             Unduh CSV
           </a>

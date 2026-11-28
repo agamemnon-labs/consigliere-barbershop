@@ -105,7 +105,7 @@ export function CheckoutPanel({ entryId, haircutPrice, catalog, preset, label, v
               <button
                 type="button"
                 aria-label={`Hapus ${l.svc?.name}`}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunk hover:text-fg"
+                className="-my-2 inline-flex size-11 items-center justify-center rounded-xl text-muted hover:bg-sunk hover:text-fg"
                 onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
               >
                 <XIcon size={16} />

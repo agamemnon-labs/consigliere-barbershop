@@ -21,7 +21,14 @@ export const metadata: Metadata = { title: "Kartu member", robots: { index: fals
 export default function MemberCardPage() {
   return (
     <Screen back={{ href: "/", label: "Beranda" }}>
-      <Suspense fallback={<div aria-busy className="h-112 rounded-3xl bg-sunk" />}>
+      {/* Holds the card's full height (card, figures, history, sign out) so the footer doesn't jump. */}
+      <Suspense
+        fallback={
+          <div aria-busy className="min-h-175">
+            <div className="h-102 rounded-3xl bg-sunk" />
+          </div>
+        }
+      >
         <Card />
       </Suspense>
     </Screen>

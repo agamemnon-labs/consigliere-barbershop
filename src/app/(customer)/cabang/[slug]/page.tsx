@@ -68,7 +68,10 @@ export default async function BranchPage({ params }: PageProps<"/cabang/[slug]">
         <ul className="mt-4 grid gap-2 text-[0.9375rem] text-muted">
           <li className="flex items-center gap-2.5">
             <MapPinIcon size={18} className="shrink-0 text-faint" />
-            <a href={maps} className="underline decoration-rule-strong underline-offset-4 hover:text-fg">
+            <a
+              href={maps}
+              className="-my-2.5 inline-flex min-h-11 items-center underline decoration-rule-strong underline-offset-4 hover:text-fg"
+            >
               {branch.address}
             </a>
           </li>
@@ -103,7 +106,7 @@ export default async function BranchPage({ params }: PageProps<"/cabang/[slug]">
 
       <p className="mt-6 text-[0.9375rem] text-muted">
         Barber pindah-pindah cabang.{" "}
-        <Link href="/barber" className="font-medium text-blue hover:underline">
+        <Link href="/barber" className="font-medium text-blue underline underline-offset-4">
           Lihat jadwal seminggu
         </Link>
       </p>

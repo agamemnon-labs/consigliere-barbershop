@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LiveDot } from "./live-dot";
@@ -31,16 +31,23 @@ export function LiveRefresh({ branchId, className = "" }: Props) {
       timer = setTimeout(() => router.refresh(), 250);
     };
 
+    let client: SupabaseClient | undefined;
     let channel: RealtimeChannel | undefined;
-    const client = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : undefined;
-    if (client) {
-      channel = client
-        .channel(`queue:${branchId}`)
-        .on("broadcast", { event: "changed" }, refresh)
-        .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    let gone = false;
+    // The Supabase client is ~65 KB gzipped, so it loads after the page is up, not in its first bundle.
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      void import("@supabase/supabase-js").then(({ createClient }) => {
+        if (gone) return;
+        client = createClient(SUPABASE_URL, SUPABASE_KEY);
+        channel = client
+          .channel(`queue:${branchId}`)
+          .on("broadcast", { event: "changed" }, refresh)
+          .subscribe((status) => setLive(status === "SUBSCRIBED"));
+      });
     }
 
     return () => {
+      gone = true;
       clearTimeout(timer);
       if (client && channel) void client.removeChannel(channel);
     };

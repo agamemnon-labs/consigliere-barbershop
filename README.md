@@ -161,16 +161,19 @@ A few decisions behind it:
 
 ## Performance
 
-Lighthouse 12.8 against the live site, median of three runs (mobile uses Lighthouse's default throttled phone profile), measured 23 November 2026.
+Lighthouse 12.8 against the live site, median of three runs (mobile uses Lighthouse's default throttled phone profile), measured 28 November 2026.
 
 | Page                    | Performance | Accessibility | Best practices |                    SEO |
 | ----------------------- | ----------: | ------------: | -------------: | ---------------------: |
-| Home, mobile            |          99 |            95 |             96 |                    100 |
-| Booking, mobile         |          99 |           100 |            100 |                    100 |
-| Home, desktop           |         100 |            95 |             96 |                    100 |
-| Counter tablet, desktop |          99 |           100 |            100 | not indexed on purpose |
+| Home, mobile            |          96 |           100 |            100 |                    100 |
+| Branch, mobile          |          93 |           100 |            100 |                    100 |
+| Barbers, mobile         |          94 |           100 |            100 |                    100 |
+| Booking, mobile         |          94 |           100 |            100 |                    100 |
+| Ask the shop, mobile    |          97 |           100 |            100 |                    100 |
+| Home, desktop           |         100 |           100 |            100 |                    100 |
+| Counter tablet, desktop |         100 |           100 |            100 | not indexed on purpose |
 
-Home on mobile: LCP about 2.1 s, CLS 0.001. The cashier and back office sit behind a login, so they aren't in the table.
+Home on mobile: LCP about 2.3 s, CLS 0.001, about 440 KB in total. Every screen, including the cashier and back office behind the login, also passes axe-core (WCAG 2.2 AA) with no violations, keeps a visible focus ring and gives every control at least a 44 px target.
 
 ## Stack
 

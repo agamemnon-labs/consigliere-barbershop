@@ -24,6 +24,7 @@
     "db:seed": "node --env-file-if-exists=.env.local src/db/seed/run.ts"
   },
   "dependencies": {
+    "@sentry/browser": "11.16.0",
     "@sentry/nextjs": "11.16.0",
     "@supabase/supabase-js": "2.119.2",
     "@vercel/analytics": "2.0.1",

@@ -11,7 +11,8 @@ Barbershop queue, booking and membership system. One fictional brand, three bran
 
 ## Commits and authorship (strict)
 
-- Commits are authored and committed as **Naufal Fahrozi <147592190+NaufalFahrozi@users.noreply.github.com>** (GitHub `NaufalFahrozi`). Set it per repo: `git config user.name "Naufal Fahrozi"` and `git config user.email "147592190+NaufalFahrozi@users.noreply.github.com"`.
+- Commits are authored and committed as **Naufal Fahrozi <147592190+NaufalFahrozi@users.noreply.github.com>** (GitHub `NaufalFahrozi`). Set it per repo: `git config user.name "Naufal Fahrozi"` and `git config user.email "147592190+NaufalFahrozi@users.noreply.github.com"`, plus `git config commit.gpgsign false` so no session signing key is attached (GitHub shows those commits as "Unverified").
+- Before merging, check the squash/merge message has no `Co-authored-by` line: GitHub counts trailer names as contributors. GitHub's sidebar contributor list is cached and can lag a rewrite by days.
 - **No AI attribution anywhere in the repo**: no `Co-Authored-By` trailers, no session links, no "Generated with …" lines in commits, PR titles or PR bodies.
 - Conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Small and often. Each build phase on its own branch with one PR into `main`.
 

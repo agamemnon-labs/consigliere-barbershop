@@ -53,6 +53,29 @@ describe("ask", () => {
     expect(seen).toEqual({ history: 2, text: "antre belatuk?" });
   });
 
+  it("answers a sent PIN with the fixed warning, never the AI, and logs it masked", async () => {
+    let called = false;
+    const ai = async () => {
+      called = true;
+      return "AI";
+    };
+    const answer = await ask(
+      db,
+      {
+        channel: "web",
+        chatId: "chat-pin",
+        text: "pin aku 482913 cek saldo",
+        now: at("14:00"),
+        siteUrl: site,
+      },
+      { ai },
+    );
+    expect(called).toBe(false);
+    expect(answer.text).toContain("Jangan kirim PIN");
+    const rows = await db.select().from(s.chatMessages).where(eq(s.chatMessages.chatId, "chat-pin"));
+    expect(rows.find((r) => r.role === "user")?.body).toBe("pin aku •••••• cek saldo");
+  });
+
   it("falls back to the rules when the AI fails", async () => {
     const answer = await ask(
       db,

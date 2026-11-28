@@ -333,6 +333,11 @@ export function intentOf(text: string, facts: Pick<ShopFacts, "barbers"> & Parti
 
 const SUGGEST = "Coba tanya: harga haircut, antrean sekarang, Vito kerja di mana, atau cara jadi member.";
 
+/** Hides the digits of a PIN or code a customer sent, before the message is logged. */
+export function maskSecrets(text: string): string {
+  return text.replace(/\d{4,8}/g, (d) => "•".repeat(d.length));
+}
+
 /** "aku Rizal", "nama saya Bram": the name a customer gives, kept as they wrote it. */
 export function nameIn(text: string): string | undefined {
   const m = /\b(?:aku|saya|gue|gw|namaku|nama saya|nama aku)\s+([A-Z][a-z]{2,14})\b/.exec(text);

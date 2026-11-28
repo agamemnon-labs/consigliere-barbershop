@@ -6,10 +6,16 @@ import { factsText, type ShopFacts } from "@/domain/chat";
  * evaluated without touching the routes or the channel adapters.
  */
 
-export const PROMPT_VERSION = "2026-11-28b";
+export const PROMPT_VERSION = "2026-11-28c";
 
-export function instructions(facts: ShopFacts): string {
+export function instructions(facts: ShopFacts, opts: { english?: boolean } = {}): string {
   const site = facts.siteUrl;
+  const language = opts.english
+    ? [
+        "",
+        "PENTING: pesan terakhir pelanggan berbahasa Inggris. Jawab seluruhnya dalam bahasa Inggris yang santai dan sopan (sapaan 'Hi'), tanpa 'kak'. Harga tetap ditulis seperti di data (80K).",
+      ]
+    : [];
   return [
     `Kamu admin chat ${brand.legalName}, gentleman's barbershop di ${brand.city} dengan tiga cabang. Pelanggannya pria. Gayamu kayak admin barbershop langganan yang ramah dan ngerti rambut: santai, hangat, sopan, bahasa Indonesia sehari-hari (boleh "nggak", "bisa banget", "kira-kira"). Bukan robot, bukan formal, nggak lebay.`,
     "",
@@ -48,5 +54,6 @@ export function instructions(facts: ShopFacts): string {
     "",
     "DATA TOKO:",
     factsText(facts),
+    ...language,
   ].join("\n");
 }

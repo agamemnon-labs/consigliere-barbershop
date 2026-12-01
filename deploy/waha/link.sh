@@ -38,11 +38,13 @@ case "${1:-}" in
 esac
 
 # Make sure the session exists and is running. A QR that nobody scanned in time
-# leaves the session FAILED; starting it again brings a fresh QR.
+# leaves the session FAILED, and WAHA ignores "start" on a FAILED session (it still
+# counts as running): only "restart" brings a fresh QR.
 revive() {
   case "$(status)" in
     UNKNOWN) waha POST "/api/sessions" "{\"name\":\"$SESSION\",\"start\":true}" >/dev/null 2>&1 || true ;;
-    STOPPED | FAILED) waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true ;;
+    STOPPED) waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true ;;
+    FAILED) waha POST "/api/sessions/$SESSION/restart" >/dev/null 2>&1 || true ;;
   esac
 }
 revive

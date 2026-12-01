@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SITE_URL="${SITE_URL:-https://consigliere-barbershop.vercel.app}"
-RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/c6afe6c078be5ab96fa37522c404a0cb62a91577/deploy/waha"
+RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/2b8ef0fb790fb2f27a57eb922cc7692805a6f6f6/deploy/waha"
 DIR=/opt/consigliere-waha
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -25,8 +25,10 @@ fi
 say "1/7 Update sistem dan pasang alat (Docker, firewall, fail2ban, update otomatis)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get -y -q upgrade
-apt-get -y -q install docker.io docker-compose-v2 ufw fail2ban unattended-upgrades qrencode jq curl openssl
+# Keep any config file the image already changed (Azure and others do) instead of stopping to ask.
+APT_OPTS=(-y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+apt-get "${APT_OPTS[@]}" upgrade
+apt-get "${APT_OPTS[@]}" install docker.io docker-compose-v2 ufw fail2ban unattended-upgrades qrencode jq curl openssl
 systemctl enable --now docker
 
 # A 1 GB server needs a little swap so an update or a busy minute never kills WAHA.
@@ -92,18 +94,40 @@ WEBHOOK_URL=${SITE_URL%/}/api/whatsapp
 WAHA_API_KEY=$(openssl rand -hex 32)
 WAHA_WEBHOOK_SECRET=$(openssl rand -hex 32)
 CONF
+elif [ -n "${WAHA_DOMAIN:-}" ]; then
+  # A new address for the same server (keys and WhatsApp login stay).
+  sed -i "s|^WAHA_DOMAIN=.*|WAHA_DOMAIN=$WAHA_DOMAIN|" .env
 fi
 chmod 600 .env
 
 say "6/7 Jalankan WAHA dan Caddy (HTTPS otomatis)"
 docker compose pull -q
 docker compose up -d
-sleep 5
 docker compose ps
 
-say "7/7 Selesai. Salin 3 nilai ini ke Vercel (Settings > Environment Variables, centang Sensitive):"
 # shellcheck disable=SC1091
 . ./.env
+echo "Menunggu sertifikat HTTPS untuk $WAHA_DOMAIN (bisa sampai 2 menit)..."
+HTTPS_OK=""
+for _ in $(seq 1 24); do
+  # Through Caddy with a real certificate check, exactly like the site will call it.
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$WAHA_DOMAIN:443:127.0.0.1" \
+    -H "X-Api-Key: $WAHA_API_KEY" "https://$WAHA_DOMAIN/api/sessions/default" || true)"
+  if [ "$code" = "200" ]; then
+    HTTPS_OK=1
+    break
+  fi
+  sleep 5
+done
+if [ -z "$HTTPS_OK" ]; then
+  echo "PERINGATAN: HTTPS di https://$WAHA_DOMAIN belum jalan."
+  echo "Cek port 80 dan 443 terbuka di firewall cloud (Azure: Networking), tunggu 5 menit, lalu jalankan skrip ini lagi."
+  echo "Log: cd $DIR && sudo docker compose logs caddy --tail 30"
+  exit 1
+fi
+echo "HTTPS jalan."
+
+say "7/7 Selesai. Salin 3 nilai ini ke Vercel (Settings > Environment Variables, centang Sensitive):"
 echo
 echo "  WAHA_URL             = https://$WAHA_DOMAIN"
 echo "  WAHA_API_KEY         = $WAHA_API_KEY"

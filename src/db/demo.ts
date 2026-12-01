@@ -9,11 +9,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { DEMO_MEMBER_PIN, DEMO_STAFF_PASSWORD } from "./demo-credentials.ts";
 import * as schema from "./schema.ts";
-import { seed } from "./seed/seed.ts";
+import { type SeedOptions, seed } from "./seed/seed.ts";
 
 export { DEMO_MEMBER_PIN, DEMO_STAFF_PASSWORD };
 
-export async function createDemoDb(options: { from?: string; days?: number; staffPassword?: string } = {}) {
+export async function createDemoDb(options: Partial<SeedOptions> = {}) {
   const client = new PGlite();
   const dir = join(process.cwd(), "drizzle");
   for (const file of readdirSync(dir)

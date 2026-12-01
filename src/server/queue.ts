@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { type Database, getDb, schema as s } from "@/db";
 import { activeEntries, branchPrefix, estimates, ticketLabel, waitForNewcomer } from "@/domain/queue";
 import { closureFor, onDuty } from "@/domain/schedule";
+import { keepDemoAlive } from "./demo-sim";
 
 export { branchPrefix };
 
@@ -42,6 +43,8 @@ export async function getBranchQueue(
   database?: Database,
 ): Promise<BranchQueue | null> {
   const db = database ?? (await getDb());
+  // A page reading the live queue: let the demo shop catch up to now first.
+  if (!database) await keepDemoAlive(db, now);
   const [branch] = await db.select().from(s.branches).where(eq(s.branches.slug, branchSlug));
   if (!branch) return null;
 

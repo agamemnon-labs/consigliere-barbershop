@@ -78,8 +78,8 @@ describe("sign-up and top-up at the counter", () => {
       cashier,
       now,
     );
-    expect(made).toEqual({ memberNo: "C00003", creditMoved: 40_000 });
-    const m = await findMember(db, "c00003", now);
+    expect(made).toEqual({ memberNo: "C00011", creditMoved: 40_000 });
+    const m = await findMember(db, "c00011", now);
     expect(m?.balance).toBe(40_000);
 
     await expect(
@@ -104,10 +104,10 @@ describe("sign-up and top-up at the counter", () => {
   });
 
   it("tops up with the bonus on its own row", async () => {
-    const m = await findMember(db, "C00003", now);
+    const m = await findMember(db, "C00011", now);
     const [pkg] = await db.select().from(s.topupPackages).where(eq(s.topupPackages.pay, 300_000));
     await topUp(db, { memberId: m!.id, packageId: pkg!.id, edc: "edc_qris" }, cashier, now);
-    expect((await findMember(db, "C00003", now))?.balance).toBe(40_000 + 330_000);
+    expect((await findMember(db, "C00011", now))?.balance).toBe(40_000 + 330_000);
   });
 });
 

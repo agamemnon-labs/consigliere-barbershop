@@ -45,7 +45,9 @@ export default function DemoPage() {
   return (
     <Screen back={{ href: "/", label: "Beranda" }}>
       <h1 className="text-[2rem] leading-tight">Coba sebagai siapa?</h1>
-      <p className="mt-2 text-muted">Satu ketuk, langsung masuk. Pelanggannya fiktif, dilayani bot, dan direset tiap malam</p>
+      <p className="mt-2 text-muted">
+        Satu ketuk, langsung masuk. Pelanggannya fiktif, dilayani bot, dan direset tiap malam
+      </p>
 
       <h2 className="mt-7 mb-2 text-[0.9375rem] font-medium text-muted">Tanpa login</h2>
       <ul className="overflow-hidden rounded-2xl border border-rule bg-surface">

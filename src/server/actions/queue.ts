@@ -8,7 +8,7 @@ import { normalizePhone } from "@/domain/booking";
 import * as q from "@/domain/queue";
 import { shopDate } from "@/domain/time";
 import { enqueue, numberSetting, type Tx } from "@/server/enqueue";
-import { alertNearTurnsLater } from "@/server/notify-after";
+import { alertNearTurnsLater, sendReceiptLater } from "@/server/notify-after";
 import { paymentProvider } from "@/server/payments";
 import { type Release, releasePrepaid, sendRefund, type Unserved } from "@/server/release";
 import { requireStaff, type Staff } from "@/server/session";
@@ -72,6 +72,8 @@ export async function queueAction(
     throw error;
   }
   if (line) alertNearTurnsLater(line.barberId, line.date);
+  // "Selesai" on a visit paid online: that payment is its receipt.
+  if (op === "finish") sendReceiptLater(entryId);
   revalidatePath("/kasir");
   return { ok: Date.now() };
 }

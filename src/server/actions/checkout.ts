@@ -9,7 +9,7 @@ import { CheckoutError } from "@/domain/checkout";
 import { MemberError } from "@/domain/membership";
 import { creditFor, payAndFinish } from "@/server/checkout";
 import { birthdayRule, findMember, pointsRule } from "@/server/membership";
-import { alertNearTurnsLater } from "@/server/notify-after";
+import { alertNearTurnsLater, sendReceiptLater } from "@/server/notify-after";
 import { requireStaff } from "@/server/session";
 
 export type PayState = { error?: string; ok?: number };
@@ -81,6 +81,7 @@ export async function payAction(_prev: PayState, data: FormData): Promise<PaySta
     .from(s.queueEntries)
     .where(eq(s.queueEntries.id, entryId));
   if (line) alertNearTurnsLater(line.barberId, line.date);
+  sendReceiptLater(entryId);
   revalidatePath("/kasir");
   return { ok: Date.now() };
 }

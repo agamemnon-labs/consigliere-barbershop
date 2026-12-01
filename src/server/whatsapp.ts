@@ -6,6 +6,7 @@ import { normalizePhone } from "@/domain/booking";
 import { dueNearAlerts, nearTurnBody, nearTurnParams, parseAllowlist, underDailyCap } from "@/domain/notify";
 import { branchPrefix, type QueueStatus, ticketLabel } from "@/domain/queue";
 import { shopDate, shopDayStart } from "@/domain/time";
+import { sendTelegramMessage, telegramConfigured } from "./chat/telegram";
 import type { Tx } from "./enqueue";
 import { env } from "./env";
 
@@ -111,18 +112,28 @@ export async function queueMessage(
   return row.id;
 }
 
-type DeliverOptions = { sender?: WhatsAppSender | null; allowlist?: Set<string>; now?: Date };
+/** Sends one plain message to a Telegram chat; returns Telegram's message id. */
+export type TelegramSend = (chatId: string, text: string) => Promise<string>;
+
+type DeliverOptions = {
+  sender?: WhatsAppSender | null;
+  telegram?: TelegramSend | null;
+  allowlist?: Set<string>;
+  now?: Date;
+};
 
 /**
- * Hands pending outbox rows to WhatsApp, one by one. Never throws: a failure is
- * written on the row for the admin to see. Template values (a code, a name) are
- * cleared from the row once it is handled.
+ * Hands pending outbox rows to their channel (WhatsApp or Telegram), one by one.
+ * Never throws: a failure is written on the row for the admin to see. Template
+ * values (a code, a name) are cleared from the row once it is handled.
  */
 export async function deliver(db: Database, ids: string[], options: DeliverOptions = {}) {
   if (ids.length === 0) return;
   const sender = options.sender === undefined ? whatsappSender() : options.sender;
   const allowlist = options.allowlist ?? parseAllowlist(env().WHATSAPP_ALLOWLIST, normalizePhone);
   const now = options.now ?? new Date();
+  const telegram =
+    options.telegram === undefined ? (telegramConfigured() ? sendTelegramMessage : null) : options.telegram;
   const rows = await db
     .select()
     .from(s.outbox)
@@ -136,6 +147,21 @@ export async function deliver(db: Database, ids: string[], options: DeliverOptio
         .set({ params: null, ...patch })
         .where(eq(s.outbox.id, row.id));
 
+    if (row.channel === "telegram") {
+      // The customer asked for these in the chat itself, so no allowlist or daily cap.
+      if (!telegram) {
+        await done({ status: "logged" });
+        continue;
+      }
+      try {
+        const providerId = await telegram(row.to, row.body);
+        await done({ status: "sent", providerId, sentAt: new Date(), error: null });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await done({ status: "failed", error: message.slice(0, 300) });
+      }
+      continue;
+    }
     if (!sender) {
       await done({ status: "logged" });
       continue;

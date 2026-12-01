@@ -11,6 +11,8 @@ export const brand = {
   established: 2026,
   /** Shown on the complaints line and in the footer. E.164 without the plus. */
   whatsappComplaints: "6281200000000",
+  /** The Telegram chatbot's username (without @). Receipts and chat go through it. */
+  telegramBot: "ConsigliereBarberbot",
   builtBy: {
     name: "Agamemnon",
     url: "https://github.com/agamemnon-labs",

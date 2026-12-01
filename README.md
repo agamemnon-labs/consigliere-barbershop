@@ -44,12 +44,12 @@ The problem is small and very real. On a busy evening people wait an hour on a b
 
 One app, four screens, each with one job.
 
-| Screen                                | Who                          | What they get                                                                                                                                                                          |
-| ------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Screen                                | Who                          | What they get                                                                                                                                                                                                |
+| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Phone** `/`                         | Customers, no account needed | Prices, barbers and live queues in plain view. Booking in four short steps, paid by QRIS. A live ticket that says when to leave home. A member card with points and a prepaid balance. Receipts on Telegram. |
-| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                             |
-| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                          |
-| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.      |
+| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                                                   |
+| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                                                |
+| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.                            |
 
 <details>
 <summary><strong>The customer side in more detail</strong></summary>

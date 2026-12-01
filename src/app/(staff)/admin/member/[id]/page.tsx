@@ -4,12 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeftIcon, ChevronDownIcon } from "@/components/icons";
 import { getDb } from "@/db";
-import { phoneLabel } from "@/domain/booking";
 import { formatRupiah } from "@/domain/money";
 import { shortDate } from "@/domain/schedule";
 import { shopDate } from "@/domain/time";
 import { adjustMemberAction, updateMemberAction } from "@/server/actions/admin";
 import { memberDetail } from "@/server/backoffice";
+import { staffPhoneLabel } from "@/server/privacy";
 import { Input, inputClass } from "../../_ui/fields";
 import { AdminForm } from "../../_ui/form";
 import { AdminShell } from "../../_ui/shell";
@@ -69,7 +69,7 @@ async function Detail({ params }: { params: PageProps<"/admin/member/[id]">["par
           <div className="pinstripe rounded-2xl p-5 text-suit-fg">
             <p className="condensed num text-lg text-suit-muted">{m.memberNo}</p>
             <p className="mt-1 text-2xl font-semibold">{m.name}</p>
-            <p className="num text-suit-muted">{m.phone ? phoneLabel(m.phone) : ""}</p>
+            <p className="num text-suit-muted">{m.phone ? staffPhoneLabel(m.phone) : ""}</p>
             <dl className="mt-5 grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-sm text-suit-muted">Poin</dt>

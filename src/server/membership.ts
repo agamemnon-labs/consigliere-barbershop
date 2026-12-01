@@ -20,6 +20,7 @@ import { OTP_MINUTES, otpBody } from "@/domain/notify";
 import { shopDate } from "@/domain/time";
 import type { Cashier } from "@/server/checkout";
 import { numberSetting, type Tx } from "@/server/enqueue";
+import { clear, hit, LIMITS } from "@/server/throttle";
 import { queueMessage } from "@/server/whatsapp";
 
 const LOCK_AFTER = 5;
@@ -286,6 +287,8 @@ export async function requestPinReset(
   if (!phone) return null;
   const [user] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.phoneNumber, phone));
   if (!user) return null;
+  // A few codes per number per day, so codes can't be cycled to keep guessing.
+  if (!(await hit(db, `pin-reset-request:${phone}`, LIMITS.pinResetRequests, now.getTime())).ok) return null;
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const identifier = `pin-reset:${phone}`;
   await db.delete(s.verifications).where(eq(s.verifications.identifier, identifier));
@@ -313,8 +316,13 @@ export async function resetPin(db: Database, phoneInput: string, code: string, p
     .select()
     .from(s.verifications)
     .where(and(eq(s.verifications.identifier, identifier), gt(s.verifications.expiresAt, now)));
-  if (!row || row.value !== hashCode(code.trim()))
+  if (!row || row.value !== hashCode(code.trim())) {
+    // More than five wrong codes burns the code: guessing 6 digits needs a new code every few tries.
+    const tries = row && (await hit(db, `pin-reset-code:${phone}`, LIMITS.pinResetCode, now.getTime()));
+    if (tries && !tries.ok)
+      await db.delete(s.verifications).where(eq(s.verifications.identifier, identifier));
     throw new MemberError("Kode salah atau sudah kedaluwarsa.");
+  }
   const [user] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.phoneNumber, phone));
   if (!user) throw new MemberError("Nomor ini belum terdaftar sebagai member.");
   await db
@@ -326,6 +334,9 @@ export async function resetPin(db: Database, phoneInput: string, code: string, p
     .set({ failedPinAttempts: 0, lockedUntil: null })
     .where(eq(s.members.userId, user.id));
   await db.delete(s.verifications).where(eq(s.verifications.identifier, identifier));
+  await clear(db, `pin-reset-code:${phone}`);
+  // Whoever knew the old PIN is signed out everywhere.
+  await db.delete(s.sessions).where(eq(s.sessions.userId, user.id));
 }
 
 /** The member's own card: who, points, balance, and the last things that happened. */

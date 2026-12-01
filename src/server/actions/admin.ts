@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { headers } from "next/headers";
 import { getDb } from "@/db";
 import { AdminError, type Cell } from "@/domain/report";
 import { shopDate } from "@/domain/time";
 import * as bo from "@/server/backoffice";
+import { siteOrigin } from "@/server/chat/origin";
 import { connectWebhook, TelegramError } from "@/server/chat/telegram";
 import { requireStaff } from "@/server/session";
 
@@ -182,14 +182,15 @@ export async function savePackageAction(_p: AdminState, data: FormData): Promise
   });
 }
 
-/** Points the Telegram bot at this deployment. Telegram refuses anything but https. */
+/**
+ * Points the Telegram bot at the production site. Telegram refuses anything but https.
+ * The origin comes from config, never from request headers, so a preview URL or a
+ * forged Host can't take the bot (and its secret) somewhere else.
+ */
 export async function connectTelegramAction(_p: AdminState, _data: FormData): Promise<AdminState> {
   await requireStaff(["admin", "owner"]);
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
   try {
-    const url = await connectWebhook(`${proto}://${host}`);
+    const url = await connectWebhook(siteOrigin());
     revalidatePath("/admin/chat");
     return { ok: Date.now(), message: `Tersambung ke ${url}` };
   } catch (error) {

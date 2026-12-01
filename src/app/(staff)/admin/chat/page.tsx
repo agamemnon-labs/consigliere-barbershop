@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Notice } from "@/components/notice";
 import { getDb } from "@/db";
+import { maskId, redactContacts } from "@/domain/privacy";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate } from "@/domain/time";
 import { maskChatId } from "@/domain/whatsapp-bot";
@@ -164,7 +165,11 @@ async function Conversations() {
           >
             <p className="num text-sm text-muted">
               {CHANNEL[first.channel] ?? first.channel}{" "}
-              {first.channel === "whatsapp" ? maskChatId(first.chatId) : first.chatId.slice(0, 6)}
+              {first.channel === "web"
+                ? first.chatId.slice(0, 6)
+                : first.channel === "whatsapp"
+                  ? maskChatId(first.chatId)
+                  : maskId(first.chatId)}
               <br />
               {shortDate(shopDate(last.createdAt))}, {shopClock(last.createdAt)}
             </p>
@@ -173,8 +178,8 @@ async function Conversations() {
                 <li key={m.id}>
                   <p className={m.role === "user" ? "font-medium" : "whitespace-pre-line text-muted"}>
                     {m.role === "user" ? "Pelanggan: " : "Bot: "}
-                    {/* PINs and codes stay hidden here too. */}
-                    {m.body.replace(/\b\d{6}\b/g, "••••••")}
+                    {/* Numbers, emails, PINs and codes stay hidden: the public demo lets anyone in here. */}
+                    {redactContacts(m.body)}
                   </p>
                   {m.brain ? (
                     <p className="mt-0.5 text-sm text-faint">Dijawab {BRAIN[m.brain] ?? m.brain}</p>

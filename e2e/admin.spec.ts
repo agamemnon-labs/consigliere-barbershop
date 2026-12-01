@@ -53,7 +53,7 @@ test("rotation saves a changed day", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   const cell = page.getByRole("combobox").first();
   const now = await cell.inputValue();
-  await cell.selectOption(now === "off" ? { label: "Jl. Pulau Kalimantan" } : "off");
+  await cell.selectOption(now === "off" ? { label: "Kalimantan" } : "off");
   await expect(cell).not.toHaveValue(now);
   await page.getByRole("button", { name: "Simpan rotasi" }).click();
   await expect(page.getByRole("status")).toHaveText("1 hari diubah");

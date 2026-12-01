@@ -8,6 +8,14 @@ type Props = {
   rows: { id: string; name: string; cells: string[] }[];
 };
 
+/**
+ * A branch as the grid shows it: the street word and "Pulau" go, so "Jl. Pulau Kalimantan" fits a
+ * day column as "Kalimantan" instead of being clipped mid-word.
+ */
+function shortName(name: string) {
+  return name.replace(/^(jl\.?|jln\.?|jalan)\s+/i, "").replace(/^pulau\s+/i, "");
+}
+
 /** Barbers down, days across. Each cell is a plain select; changed cells are marked until saved. */
 export function Grid({ dates, branches, rows }: Props) {
   const [values, setValues] = useState(
@@ -26,7 +34,7 @@ export function Grid({ dates, branches, rows }: Props) {
               <th
                 key={d.date}
                 scope="col"
-                className={`py-2 text-left font-medium ${d.today ? "text-accent-ink" : "text-muted"}`}
+                className={`py-2 text-left ${d.today ? "font-semibold text-accent-ink" : "font-medium text-muted"}`}
               >
                 {d.day} <span className="num">{d.date.slice(8)}</span>
               </th>
@@ -56,7 +64,7 @@ export function Grid({ dates, branches, rows }: Props) {
                       }}
                       className={`min-h-10 w-full rounded-lg border px-1.5 outline-none focus:ring-3 focus:ring-blue-soft ${
                         changed
-                          ? "border-blue bg-blue-soft"
+                          ? "border-blue bg-blue-soft font-semibold"
                           : value === ""
                             ? "border-rule bg-bg"
                             : "border-rule-strong bg-surface"
@@ -65,7 +73,7 @@ export function Grid({ dates, branches, rows }: Props) {
                       <option value="">—</option>
                       {branches.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name}
+                          {shortName(b.name)}
                         </option>
                       ))}
                       <option value="off">Libur</option>

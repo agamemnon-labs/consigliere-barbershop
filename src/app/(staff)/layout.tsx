@@ -8,7 +8,7 @@ export const viewport: Viewport = { themeColor: brand.palette.page };
 export default function StaffLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-dvh bg-bg text-fg">
-      <DemoRibbon />
+      <DemoRibbon wide />
       {children}
     </div>
   );

@@ -40,7 +40,9 @@ async function ReportView({ searchParams }: { searchParams: PageProps<"/admin/la
     ["Bulan ini", `${today.slice(0, 8)}01`, today],
   ] as const;
 
-  const custom = !presets.some(([, a, b]) => a === from && b === to);
+  // On the 1st, "today" and "this month" are the same range: only the first one lights up.
+  const current = presets.find(([, a, b]) => a === from && b === to)?.[0];
+  const custom = !current;
 
   return (
     <>
@@ -50,9 +52,9 @@ async function ReportView({ searchParams }: { searchParams: PageProps<"/admin/la
             <Link
               key={text}
               href={`/admin/laporan?dari=${a}&sampai=${b}`}
-              aria-current={a === from && b === to ? "page" : undefined}
+              aria-current={text === current ? "page" : undefined}
               className={`inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors ${
-                a === from && b === to ? "bg-surface text-fg ring-1 ring-rule" : "text-muted hover:text-fg"
+                text === current ? "bg-surface text-fg ring-1 ring-rule" : "text-muted hover:text-fg"
               }`}
             >
               {text}
@@ -304,7 +306,7 @@ function Bars({ rows, unit, max: fixed }: { rows: Bar[]; unit: string; max?: num
             aria-label={`${r.label}: ${r.detail}`}
           >
             <span
-              className="block h-full rounded-r-sm bg-blue"
+              className="block h-full rounded-r-sm bg-muted"
               style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }}
             />
           </span>

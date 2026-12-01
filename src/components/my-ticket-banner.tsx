@@ -17,6 +17,7 @@ export function MyTicketBanner() {
   return (
     <Link
       href={`/tiket/${ticket.id}` as "/"}
+      data-my-ticket
       className="mb-4 flex min-h-16 items-center gap-4 rounded-2xl bg-accent px-4 py-3 text-accent-fg hover:bg-accent-hover"
     >
       {ticket.label ? (

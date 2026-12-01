@@ -96,3 +96,18 @@ Nopal: the daylight redesign was clean but plain, still "AI". The fix was charac
 - **Test at the real sizes.** Seven fine teeth looked best at 96 px but turned to grey mush at 16 to 32 px; three teeth read as an "E". Five teeth hold up from favicon to avatar, so one geometry ships everywhere instead of a separate small version.
 - **Round crops.** Telegram and WhatsApp crop profile photos to a circle, so the avatar is a full-bleed square with the mark inside the circle, nudged right of centre because the open side of a C weighs less.
 
+
+## Audit and polish pass (2026-12-01)
+
+A fresh walk through all 36 screens at 390 px and 1280 px, with axe and a 44 px tap sweep. What it found, and the rule each fix follows:
+
+- **A button that changes type under the thumb.** Step 3's "Lanjut" (`type="button"`) and step 4's "Bayar" (`type="submit"`) sat in the same slot, so React reused the element. The browser runs a button's default action after the click handlers, by which time it was already a submit button: the empty last step was submitted and the browser's own "please fill out this field" bubble popped the moment step 4 opened. Different keys make them different elements.
+- **Two numbers on one screen.** The home hero's sample ticket ("P 021, 14.40") stayed next to the customer's real ticket banner. Once a real number exists the sample steps aside (`main:has([data-my-ticket])`).
+- **A badge must be true.** "Paling sepi" landed on the first of three branches with the same wait. It now marks only a branch that is really quieter (shortest wait, then fewest people), never a tie (`quietest()` in `src/domain/queue.ts`).
+- **Meaning colours stay meaning.** Mint, blue and butter had crept into decoration: monogram avatars hashed across three tints, demo and case-study icon tiles, the owner's "Antre" stat, report bars. All neutral now (kraft tiles, espresso ink bars); blue is back to selected, focus and links. Nopal is colourblind, so colour that carries nothing is noise twice over.
+- **Never clip a word.** The rotation grid cut "Jl. Pulau Kalim…" in every column; it shows "Kalimantan", "Belatuk", "Citra Niaga". The cashier board's columns now fill the width (`auto-fit`), so rows stop wrapping into three lines.
+- **Settings are the source.** The ticket said "Kami tunggu 5 menit" while the hold time is an Admin rule; it reads the rule now.
+- **Read like a conversation.** Admin → Chat listed lines newest first, so answers sat above questions. Lines are grouped per chat, oldest to newest inside each.
+- **One range lit.** On the 1st of the month "Hari ini" and "Bulan ini" are the same range and both looked selected; only the first lights up.
+- **Line things up.** The demo ribbon used its own width (6xl) while customer screens are a phone column and staff screens are full width; it now follows the screen below.
+- **Wrap guard.** A lone "+7" wrapped onto its own line under five faces; the faces now overlap in one row.

@@ -23,6 +23,7 @@ import { simulatePayment } from "@/server/actions/booking";
 import { rate } from "@/server/actions/rating";
 import { getTicket, type Ticket } from "@/server/booking";
 import { telegramConfigured } from "@/server/chat/telegram";
+import { numberSetting } from "@/server/enqueue";
 import { paymentProvider } from "@/server/payments";
 import { telegramLink } from "@/server/receipts";
 
@@ -42,6 +43,8 @@ export default function TicketPage({ params }: PageProps<"/tiket/[id]">) {
 function Loading() {
   return (
     <div aria-busy className="grid gap-4">
+      {/* Every screen keeps its one h1, even while the ticket streams in. */}
+      <h1 className="sr-only">Tiket antrean</h1>
       <p className="text-muted">Membuka tiket…</p>
       <div className="h-80 rounded-[1.25rem] bg-sunk" />
     </div>
@@ -57,11 +60,13 @@ async function TicketView({ params }: { params: PageProps<"/tiket/[id]">["params
   const { id } = await params;
   await connection();
   const now = new Date();
-  const ticket = await getTicket(await getDb(), id, now);
+  const db = await getDb();
+  const ticket = await getTicket(db, id, now);
   if (!ticket) notFound();
   const demo = paymentProvider().testMode;
 
   const place = ticket.status === "paid" ? ticket.place : null;
+  const graceMin = place ? await numberSetting(db, "queue_grace_minutes", 5) : 5;
   const open =
     ticket.status === "pending" ||
     (place !== null && ["waiting", "called", "in_service"].includes(place.status));
@@ -80,6 +85,7 @@ async function TicketView({ params }: { params: PageProps<"/tiket/[id]">["params
           ticket={ticket}
           place={place}
           now={now}
+          graceMin={graceMin}
           receiptLink={telegramConfigured() ? telegramLink({ kind: "booking", id: ticket.id }) : null}
         />
       ) : ticket.status === "expired" ? (
@@ -141,11 +147,14 @@ function InLine({
   ticket,
   place,
   now,
+  graceMin,
   receiptLink,
 }: {
   ticket: Ticket;
   place: Place;
   now: Date;
+  /** How long the counter holds a called number (Admin → Aturan). */
+  graceMin: number;
   /** Telegram deep link for this visit's receipt, when the bot is set up. */
   receiptLink: string | null;
 }) {
@@ -182,7 +191,7 @@ function InLine({
               note={hint.leaveAt ? "sekitar" : undefined}
             />
           </dl>
-          <p className="mt-3 text-[0.9375rem] text-muted">Telat dipanggil? Kami tunggu 5 menit.</p>
+          <p className="mt-3 text-[0.9375rem] text-muted">Setelah dipanggil, kami tunggu {graceMin} menit</p>
           {receiptLink ? <TelegramReceiptLink href={receiptLink} className="mt-5" /> : null}
         </section>
       );
@@ -195,7 +204,7 @@ function InLine({
           <h1 className="mt-2 text-[1.75rem]">Giliranmu, {ticket.name}</h1>
           {card(shopClock(now), "Dipanggil jam")}
           <Notice tone="warn" title={`Silakan ke kursi ${barber}`} className="mt-3">
-            Kami tunggu 5 menit.
+            Kami tunggu {graceMin} menit
           </Notice>
         </section>
       );

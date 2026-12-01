@@ -292,8 +292,14 @@ export function BookingFlow({
                 <span className="block text-xs text-faint">Total</span>
                 <span className="num block text-lg font-semibold leading-tight">{formatRupiah(amount)}</span>
               </p>
+              {/*
+                Distinct keys: React would otherwise reuse this <button> and flip it to type="submit"
+                inside the same tap, so the browser submits the empty last step and pops its
+                "please fill out this field" bubble the moment step 4 opens.
+              */}
               {step < 4 ? (
                 <button
+                  key="next"
                   type="button"
                   className={`${buttonClass("dark")} flex-1`}
                   disabled={items.length === 0}
@@ -303,6 +309,7 @@ export function BookingFlow({
                 </button>
               ) : (
                 <button
+                  key="pay"
                   type="submit"
                   className={`${buttonClass("primary")} flex-1`}
                   disabled={pending || items.length === 0}

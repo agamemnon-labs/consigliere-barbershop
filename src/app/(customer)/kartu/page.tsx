@@ -91,7 +91,7 @@ async function Card() {
           <dd className="mt-2">
             <span className="block h-1.5 overflow-hidden rounded-full bg-sunk">
               <span
-                className="block h-full rounded-full bg-blue"
+                className="block h-full rounded-full bg-accent"
                 style={{ width: `${Math.round((progress / rule.redeemPoints) * 100)}%` }}
               />
             </span>

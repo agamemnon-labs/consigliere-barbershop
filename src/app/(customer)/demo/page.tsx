@@ -24,21 +24,18 @@ const roles = [
     title: "Member",
     detail: "Kartu, poin, isi saldo dari HP",
     icon: CardIcon,
-    tile: "bg-suit text-suit-fg",
   },
   {
     as: "cashier",
     title: "Kasir Pulau Kalimantan",
     detail: "Papan antrean, panggil, bayar",
     icon: WalletIcon,
-    tile: "bg-butter text-butter-ink",
   },
   {
     as: "owner",
     title: "Pemilik",
     detail: "Laporan, komisi, rotasi, harga",
     icon: ChartIcon,
-    tile: "bg-blue-soft text-blue",
   },
 ] as const;
 
@@ -55,24 +52,14 @@ export default function DemoPage() {
         <Row
           as={(c) => (
             <Link href="/antre" className={c}>
-              <Inner
-                icon={TicketIcon}
-                tile="bg-accent text-accent-fg"
-                title="Pelanggan"
-                detail="Ambil nomor dan bayar QRIS"
-              />
+              <Inner icon={TicketIcon} title="Pelanggan" detail="Ambil nomor dan bayar QRIS" />
             </Link>
           )}
         />
         <Row
           as={(c) => (
             <Link href="/tablet/pulau-kalimantan" className={c}>
-              <Inner
-                icon={MonitorIcon}
-                tile="bg-mint text-mint-ink"
-                title="Layar tablet"
-                detail="Nomor yang dipanggil di toko"
-              />
+              <Inner icon={MonitorIcon} title="Layar tablet" detail="Nomor yang dipanggil di toko" />
             </Link>
           )}
         />
@@ -86,7 +73,7 @@ export default function DemoPage() {
             as={(c) => (
               <form action={demoSignIn.bind(null, r.as)}>
                 <button type="submit" className={`${c} w-full text-left`}>
-                  <Inner icon={r.icon} tile={r.tile} title={r.title} detail={r.detail} />
+                  <Inner icon={r.icon} title={r.title} detail={r.detail} />
                 </button>
               </form>
             )}
@@ -105,20 +92,10 @@ function Row({ as }: { as: (className: string) => ReactNode }) {
   );
 }
 
-function Inner({
-  icon: I,
-  tile,
-  title,
-  detail,
-}: {
-  icon: Icon;
-  tile: string;
-  title: string;
-  detail: string;
-}) {
+function Inner({ icon: I, title, detail }: { icon: Icon; title: string; detail: string }) {
   return (
     <>
-      <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl ${tile}`}>
+      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-sunk text-fg">
         <I size={22} />
       </span>
       <span className="flex-1">

@@ -43,6 +43,8 @@ export default function TicketPage({ params }: PageProps<"/tiket/[id]">) {
 function Loading() {
   return (
     <div aria-busy className="grid gap-4">
+      {/* Every screen keeps its one h1, even while the ticket streams in. */}
+      <h1 className="sr-only">Tiket antrean</h1>
       <p className="text-muted">Membuka tiket…</p>
       <div className="h-80 rounded-[1.25rem] bg-sunk" />
     </div>

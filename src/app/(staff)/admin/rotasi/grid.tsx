@@ -34,7 +34,7 @@ export function Grid({ dates, branches, rows }: Props) {
               <th
                 key={d.date}
                 scope="col"
-                className={`py-2 text-left font-medium ${d.today ? "text-accent-ink" : "text-muted"}`}
+                className={`py-2 text-left ${d.today ? "font-semibold text-accent-ink" : "font-medium text-muted"}`}
               >
                 {d.day} <span className="num">{d.date.slice(8)}</span>
               </th>

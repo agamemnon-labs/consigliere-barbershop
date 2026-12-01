@@ -140,6 +140,17 @@ export function branchPrefix(name: string): string {
   return (own || name.trim()).charAt(0).toUpperCase();
 }
 
+/**
+ * The branch to mark "quietest": the shortest wait, then the fewest people waiting. A tie at
+ * the top marks nothing, so the badge never points at one of two equal queues.
+ */
+export function quietest<K>(branches: { key: K; waitMin: number; waiting: number }[]): K | null {
+  if (branches.length < 2) return null;
+  const [best, next] = [...branches].sort((a, b) => a.waitMin - b.waitMin || a.waiting - b.waiting);
+  if (!best || !next) return null;
+  return best.waitMin === next.waitMin && best.waiting === next.waiting ? null : best.key;
+}
+
 /** "P 014" */
 export function ticketLabel(prefix: string, n: number): string {
   return `${prefix} ${String(n).padStart(3, "0")}`;

@@ -58,7 +58,7 @@ export default async function Home() {
       <section className="overflow-hidden rounded-3xl bg-sunk">
         <div className="relative px-5 pt-6 pb-7">
           <HeroTicket />
-          <h1 className="max-w-[11ch] pt-40 text-[2.375rem]">{brand.tagline}</h1>
+          <h1 className="hero-title max-w-[11ch] pt-40 text-[2.375rem]">{brand.tagline}</h1>
           <p className="mt-3 max-w-[28ch] text-[1.0625rem] text-muted">
             Ambil nomor dari HP, bayar QRIS, datang pas giliranmu
           </p>
@@ -98,12 +98,13 @@ export default async function Home() {
           Keluarga kami
         </SectionTitle>
         <Link href="/barber" className="block rounded-2xl bg-surface p-4 hover:ring-1 hover:ring-rule-strong">
-          <span className="flex flex-wrap gap-2">
+          {/* One overlapping row, like a family photo: never wraps a lone "+7" onto its own line. */}
+          <span className="flex -space-x-3">
             {barbers.slice(0, 5).map((b) => (
-              <Avatar key={b.id} name={b.name} level={b.level.slug} />
+              <Avatar key={b.id} name={b.name} level={b.level.slug} className="ring-3 ring-surface" />
             ))}
             {barbers.length > 5 ? (
-              <span className="num inline-flex size-12 items-center justify-center rounded-full bg-sunk font-semibold text-muted">
+              <span className="num inline-flex size-12 items-center justify-center rounded-full bg-sunk font-semibold text-muted ring-3 ring-surface">
                 +{barbers.length - 5}
               </span>
             ) : null}
@@ -164,7 +165,7 @@ function HeroTicket() {
   return (
     <div
       aria-hidden
-      className="ticket absolute top-6 right-5 w-56 rotate-[4deg] [--notch:0.5rem] [--tear:6.25rem]"
+      className="hero-sample ticket absolute top-6 right-5 w-56 rotate-[4deg] [--notch:0.5rem] [--tear:6.25rem]"
     >
       <div className="flex h-25 flex-col justify-between px-4 pt-3">
         <span className="text-sm text-white/90">Nomor antrean</span>

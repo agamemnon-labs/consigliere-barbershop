@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { quietest } from "@/domain/queue";
 import { closureFor, onDuty } from "@/domain/schedule";
 import { shopDate } from "@/domain/time";
 import { type Branch, getBranches, getRotation, getToday } from "@/server/catalog";
@@ -44,19 +45,19 @@ async function LiveRows({ rows, target }: { rows: Row[]; target: Target }) {
     });
   }
   const open = [...live.entries()].filter(([slug]) => !rows.find((r) => r.branch.slug === slug)?.closed);
-  const quietest = open.length > 1 ? open.reduce((a, b) => (b[1].waitMin < a[1].waitMin ? b : a))[0] : null;
-  return <Rows rows={rows} live={live} quietest={quietest} target={target} />;
+  const best = quietest(open.map(([slug, q]) => ({ key: slug, ...q })));
+  return <Rows rows={rows} live={live} quietSlug={best} target={target} />;
 }
 
 function Rows({
   rows,
   live,
-  quietest,
+  quietSlug,
   target,
 }: {
   rows: Row[];
   live?: Map<string, Live>;
-  quietest?: string | null;
+  quietSlug?: string | null;
   target: Target;
 }) {
   return (
@@ -77,7 +78,7 @@ function Rows({
                     <UsersIcon size={16} />
                     {closed ? "Tutup hari ini" : `${count} barber jaga`}
                   </span>
-                  {quietest === branch.slug ? (
+                  {quietSlug === branch.slug ? (
                     <span className="rounded-md bg-mint px-1.5 py-0.5 text-xs font-semibold text-mint-ink">
                       Paling sepi
                     </span>

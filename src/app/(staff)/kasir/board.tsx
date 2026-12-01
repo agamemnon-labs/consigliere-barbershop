@@ -87,7 +87,7 @@ export async function CashierBoard({ searchParams }: Props) {
       ) : queue.barbers.length === 0 ? (
         <Notice title="Belum ada barber hari ini">Atur jadwalnya di Back office, Rotasi.</Notice>
       ) : (
-        <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(18rem,1fr))]">
+        <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))]">
           {queue.barbers.map((b) => (
             <Column key={b.barber.id} queue={b} catalog={catalog} />
           ))}

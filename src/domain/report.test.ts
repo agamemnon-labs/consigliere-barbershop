@@ -78,6 +78,18 @@ describe("csv", () => {
       ),
     ).toBe('a,b\r\n"Curly Perm, Pendek",5\r\n"Kata ""x""",1');
   });
+
+  it("never lets a cell run as a spreadsheet formula, but keeps negative numbers", () => {
+    expect(
+      toCsv(
+        ["a", "b"],
+        [
+          ["=HYPERLINK(1)", -5000],
+          ["@SUM(A1)", 0],
+        ],
+      ),
+    ).toBe("a,b\r\n'=HYPERLINK(1),-5000\r\n'@SUM(A1),0");
+  });
 });
 
 describe("rotation week", () => {

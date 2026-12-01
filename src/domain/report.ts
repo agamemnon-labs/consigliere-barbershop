@@ -84,7 +84,8 @@ export function commissions(lines: SaleLine[], history: LevelRow[], rule: Commis
 /** CSV with a header row; quotes only what needs quoting. Opens cleanly in Excel and Sheets. */
 export function toCsv(header: string[], rows: (string | number)[][]): string {
   const cell = (v: string | number) => {
-    const s = String(v);
+    // Text that starts like a formula opens as one in Excel or Sheets (CSV injection): make it text.
+    const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
     return /[",\n\r;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");

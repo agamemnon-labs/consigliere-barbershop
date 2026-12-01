@@ -53,9 +53,14 @@ export function nearTurnBody(
   return `Halo ${a.name}, giliranmu di ${brandName} ${a.branch} sudah dekat: ${aheadPhrase(a.ahead)}. Nomor antreanmu ${a.ticket}. Yuk mulai jalan ke sini.`;
 }
 
+/** The forgot-PIN message as sent in a plain chat (WAHA has no templates). */
+export function otpText(brandName: string, code: string): string {
+  return `Kode ganti PIN ${brandName}: ${code}. Berlaku ${OTP_MINUTES} menit. Jangan berikan ke siapa pun, termasuk kasir.`;
+}
+
 /** The log copy of a forgot-PIN code. The code itself never goes in the log. */
 export function otpBody(brandName: string): string {
-  return `Kode ganti PIN ${brandName}: ••••••. Berlaku ${OTP_MINUTES} menit. Jangan berikan ke siapa pun, termasuk kasir.`;
+  return otpText(brandName, "••••••");
 }
 
 /** Whether another real message may go to a number that already got `sentToday` today. */

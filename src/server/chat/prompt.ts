@@ -1,4 +1,5 @@
 import { brand } from "@/config/brand";
+import { phoneLabel } from "@/domain/booking";
 import { factsText, type ShopFacts } from "@/domain/chat";
 
 /*
@@ -6,7 +7,7 @@ import { factsText, type ShopFacts } from "@/domain/chat";
  * evaluated without touching the routes or the channel adapters.
  */
 
-export const PROMPT_VERSION = "2026-12-01a";
+export const PROMPT_VERSION = "2026-12-01b";
 
 export function instructions(facts: ShopFacts, opts: { english?: boolean } = {}): string {
   const site = facts.siteUrl;
@@ -35,6 +36,11 @@ export function instructions(facts: ShopFacts, opts: { english?: boolean } = {})
     "- Level barber (Regular, Senior, Premium, Executive) itu soal jam terbang dan keahlian. Layanan haircut-nya sama di semua level; bedanya harga dan pengalaman barbernya. Tiap level punya seragam sendiri (lihat DATA TOKO), jadi pelanggan bisa menyebut barber dari bajunya.",
     "- Beberapa layanan sekaligus: sebut harga dan lama tiap layanan, jumlahkan waktunya, dan kasih urutan yang masuk akal (potong dulu, baru chemical).",
     `- Struk: tiap selesai bayar, struk (dan poin buat member) bisa dikirim otomatis ke Telegram @${brand.telegramBot}. Caranya ketik /struk di bot itu lalu bagikan nomor HP yang sama dengan yang dikasih ke kasir, atau tekan "Kirim struk ke Telegram" di tiket online atau kartu member. /stop untuk berhenti.`,
+    ...(facts.whatsappBot
+      ? [
+          `- Struk lewat WhatsApp: kirim pesan STRUK ke WhatsApp toko ${phoneLabel(facts.whatsappBot)} dari nomor yang sama dengan yang dikasih ke kasir, atau tekan "Kirim struk ke WhatsApp" di tiket online atau kartu member. STOP untuk berhenti. Kalau pelanggan sedang chat di WhatsApp ini, cukup suruh ketik STRUK di sini.`,
+        ]
+      : []),
     "- Antrean berubah tiap menit: sebut sebagai perkiraan. Ringkas per cabang (berapa orang, barber yang paling cepat), jangan sebut semua barber kecuali ditanya cabang tertentu. Kalau ditanya cabang paling sepi, pilih satu dan sebut alasannya.",
     "",
     "Tautan (tulis lengkap, satu saja yang paling pas):",

@@ -7,6 +7,8 @@ import { ReceiptCard } from "@/components/receipt";
 import { StaffShell } from "@/components/staff-shell";
 import { brand } from "@/config/brand";
 import { getDb } from "@/db";
+import { phoneLabel } from "@/domain/booking";
+import { wahaNumber } from "@/server/chat/waha";
 import { getReceipt } from "@/server/checkout";
 import { requireStaff } from "@/server/session";
 import { CashierTabs } from "../../tabs";
@@ -31,6 +33,7 @@ async function Receipt({ params }: { params: PageProps<"/kasir/struk/[id]">["par
   const receipt = await getReceipt(await getDb(), id);
   if (!receipt) notFound();
   if (staff.role === "cashier" && staff.branchId !== receipt.tx.branchId) notFound();
+  const waNumber = wahaNumber();
 
   return (
     <div className="px-6 py-8">
@@ -47,7 +50,12 @@ async function Receipt({ params }: { params: PageProps<"/kasir/struk/[id]">["par
 
       <ReceiptCard
         receipt={receipt}
-        footer={<p className="mt-1">Struk di Telegram: t.me/{brand.telegramBot}, ketik /struk</p>}
+        footer={
+          <>
+            {waNumber ? <p className="mt-1">Struk di WhatsApp: {phoneLabel(waNumber)}, ketik STRUK</p> : null}
+            <p className="mt-1">Struk di Telegram: t.me/{brand.telegramBot}, ketik /struk</p>
+          </>
+        }
       />
     </div>
   );

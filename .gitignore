@@ -46,3 +46,7 @@ next-env.d.ts
 /test-results
 /playwright-report
 *.log
+
+# WAHA on the VPS: secrets and the WhatsApp login never belong in git
+deploy/waha/.env
+deploy/waha/sessions/

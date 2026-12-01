@@ -1,0 +1,83 @@
+# WAHA (WhatsApp Web gateway, unofficial) behind Caddy, for Consigliere's WhatsApp chatbot demo.
+# Run by setup.sh on a fresh Ubuntu VPS. Secrets come from ./.env (chmod 600, never committed).
+#
+# Security:
+# - WAHA listens on 127.0.0.1 only. Docker's published ports skip ufw, so nothing else is published.
+# - Caddy is the only door from the internet: HTTPS, and only the handful of API calls the app uses.
+# - WAHA's dashboard and Swagger are off; every API call needs X-Api-Key.
+# - ./sessions IS the WhatsApp login. Keep it chmod 700 and never copy it anywhere.
+
+name: consigliere-waha
+
+services:
+  waha:
+    # Pinned: update on purpose (change the tag, `docker compose pull && docker compose up -d`).
+    image: devlikeapro/waha:gows-2026.10.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_API_KEY: ${WAHA_API_KEY:?WAHA_API_KEY missing in .env}
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      WHATSAPP_START_SESSION: default
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WAHA_PRINT_QR: "False"
+      # Only new messages, signed with HMAC-SHA512 so the app can tell they really come from here.
+      WHATSAPP_HOOK_URL: ${WEBHOOK_URL:?WEBHOOK_URL missing in .env}
+      WHATSAPP_HOOK_EVENTS: message
+      WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_SECRET:?WAHA_WEBHOOK_SECRET missing in .env}
+      WHATSAPP_HOOK_RETRIES_POLICY: exponential
+      WHATSAPP_HOOK_RETRIES_ATTEMPTS: "3"
+      WHATSAPP_HOOK_RETRIES_DELAY_SECONDS: "2"
+      # Groups, Status, channels and broadcasts never reach the bot.
+      WAHA_SESSION_CONFIG_IGNORE_STATUS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_GROUPS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_CHANNELS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_BROADCAST: "True"
+      # Warnings only, as JSON: customer messages stay out of the logs.
+      WAHA_LOG_LEVEL: warn
+      WAHA_LOG_FORMAT: JSON
+      WHATSAPP_FILES_LIFETIME: "60"
+    volumes:
+      - ./sessions:/app/.sessions
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - waha
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WAHA_DOMAIN: ${WAHA_DOMAIN:?WAHA_DOMAIN missing in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

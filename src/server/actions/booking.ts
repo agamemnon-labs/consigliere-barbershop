@@ -7,6 +7,7 @@ import { getDb, isDemoDatabase, schema as s } from "@/db";
 import { BookingError, normalizePhone } from "@/domain/booking";
 import { createBooking, settlePayment } from "@/server/booking";
 import { PaymentError, paymentProvider } from "@/server/payments";
+import { clientIp, hitAll, LIMITS, waitText } from "@/server/throttle";
 
 export type BookState = { error?: string; values?: { name: string; phone: string } };
 
@@ -35,10 +36,16 @@ export async function book(_prev: BookState, form: FormData): Promise<BookState>
   const phone = normalizePhone(parsed.data.phone);
   if (!phone) return { error: "Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.", values };
 
+  // Each booking makes a payment charge: no flooding from one client.
+  const db = await getDb();
+  const limit = await hitAll(db, [[`booking-ip:${await clientIp()}`, LIMITS.booking]]);
+  if (!limit.ok)
+    return { error: `Terlalu banyak pesanan dari perangkat ini. ${waitText(limit.retryAfterSec)}`, values };
+
   let id: string;
   try {
     id = await createBooking(
-      await getDb(),
+      db,
       {
         branchSlug: parsed.data.branchSlug,
         barber: parsed.data.barber,

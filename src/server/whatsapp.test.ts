@@ -195,3 +195,81 @@ describe("WhatsApp Cloud API request", () => {
     );
   });
 });
+
+describe("delivery through WAHA", () => {
+  function wahaRecorder() {
+    const sent: { chatId: string; text: string }[] = [];
+    return {
+      sent,
+      send: async (chatId: string, text: string) => {
+        sent.push({ chatId, text });
+        return `true_${sent.length}`;
+      },
+    };
+  }
+
+  it("never messages a number that hasn't written to the bot first", async () => {
+    const waha = wahaRecorder();
+    const id = await queueMessage(db, { kind: "otp", to: "6281400000020", params: ["654321"], body: "log" });
+    await deliver(db, [id], { sender: null, waha: waha.send, now });
+    expect(waha.sent).toEqual([]);
+    expect(await outboxRow(id)).toMatchObject({
+      status: "skipped",
+      error: "Belum pernah chat ke WhatsApp toko",
+      params: null,
+    });
+  });
+
+  it("sends a forgot-PIN code as plain text to someone who wrote first, keeping it out of the log", async () => {
+    await db.insert(s.chatMessages).values({
+      channel: "whatsapp",
+      chatId: "6281400000021@c.us",
+      role: "user",
+      body: "halo",
+    });
+    const waha = wahaRecorder();
+    const id = await queueMessage(db, { kind: "otp", to: "6281400000021", params: ["654321"], body: "log" });
+    await deliver(db, [id], { sender: null, waha: waha.send, now });
+    expect(waha.sent).toHaveLength(1);
+    expect(waha.sent[0]?.chatId).toBe("6281400000021@c.us");
+    expect(waha.sent[0]?.text).toContain("654321");
+    expect(await outboxRow(id)).toMatchObject({
+      status: "sent",
+      providerId: "true_1",
+      params: null,
+      body: "log",
+    });
+  });
+
+  it("sends a receipt to the WhatsApp chat that asked for it", async () => {
+    const waha = wahaRecorder();
+    const [row] = await db
+      .insert(s.outbox)
+      .values({
+        channel: "whatsapp",
+        kind: "receipt",
+        to: "6281400000022@c.us",
+        body: "Struk",
+        status: "pending",
+      })
+      .returning({ id: s.outbox.id });
+    await deliver(db, [row!.id], { sender: null, waha: waha.send, now });
+    expect(waha.sent).toEqual([{ chatId: "6281400000022@c.us", text: "Struk" }]);
+    expect((await outboxRow(row!.id)).status).toBe("sent");
+  });
+
+  it("only logs a WhatsApp receipt while WAHA isn't set up", async () => {
+    const [row] = await db
+      .insert(s.outbox)
+      .values({
+        channel: "whatsapp",
+        kind: "receipt",
+        to: "6281400000023@c.us",
+        body: "Struk",
+        status: "pending",
+      })
+      .returning({ id: s.outbox.id });
+    await deliver(db, [row!.id], { sender: null, waha: null, now });
+    expect((await outboxRow(row!.id)).status).toBe("logged");
+  });
+});

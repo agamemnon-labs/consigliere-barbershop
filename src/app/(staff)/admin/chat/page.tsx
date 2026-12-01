@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Notice } from "@/components/notice";
 import { getDb } from "@/db";
+import { maskId, redactContacts } from "@/domain/privacy";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate } from "@/domain/time";
+import { maskChatId } from "@/domain/whatsapp-bot";
 import { connectTelegramAction } from "@/server/actions/admin";
 import { aiEnabled } from "@/server/chat/ai";
 import { recentChats } from "@/server/chat/answer";
 import { telegramConfigured, webhookStatus } from "@/server/chat/telegram";
+import { configuredWaha } from "@/server/chat/waha";
 import { AdminForm } from "../_ui/form";
 import { AdminShell } from "../_ui/shell";
 
@@ -81,7 +84,49 @@ async function Channels() {
           </>
         )}
       </section>
+
+      <WhatsAppChannel />
     </div>
+  );
+}
+
+/** Read-only on purpose: linking a phone happens on the VPS, never from a page a demo visitor can open. */
+async function WhatsAppChannel() {
+  const client = configuredWaha();
+  let state: { status: string; me: string | null } | null = null;
+  let error: string | null = null;
+  if (client) {
+    try {
+      state = await client.status();
+    } catch (e) {
+      error = e instanceof Error ? e.message : "WAHA tidak bisa dihubungi";
+    }
+  }
+  return (
+    <section className="rounded-2xl border border-rule bg-surface p-4">
+      <h2 className="text-lg font-medium">WhatsApp</h2>
+      <p className="mt-1 text-muted">
+        Lewat WAHA di server sendiri, jalur tidak resmi untuk demo. Bot hanya membalas, tidak pernah mengirim
+        duluan
+      </p>
+      {!client ? (
+        <Notice tone="info" title="WhatsApp belum diatur" className="mt-3">
+          Isi WAHA_URL, WAHA_API_KEY dan WAHA_WEBHOOK_SECRET di Vercel (panduan: docs/whatsapp-waha.md)
+        </Notice>
+      ) : error ? (
+        <Notice tone="alert" title="WAHA tidak bisa dihubungi" className="mt-3">
+          {error}
+        </Notice>
+      ) : state?.status === "WORKING" ? (
+        <p className="mt-2">
+          Tersambung{state.me ? <span className="num"> sebagai {maskChatId(state.me)}</span> : null}
+        </p>
+      ) : (
+        <Notice tone="warn" title="Nomor belum tersambung" className="mt-3">
+          Status {state?.status ?? "tidak diketahui"}. Scan QR dari server WAHA, lihat panduan
+        </Notice>
+      )}
+    </section>
   );
 }
 
@@ -119,7 +164,12 @@ async function Conversations() {
             className="grid gap-2 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
           >
             <p className="num text-sm text-muted">
-              {CHANNEL[first.channel] ?? first.channel} {first.chatId.slice(0, 6)}
+              {CHANNEL[first.channel] ?? first.channel}{" "}
+              {first.channel === "web"
+                ? first.chatId.slice(0, 6)
+                : first.channel === "whatsapp"
+                  ? maskChatId(first.chatId)
+                  : maskId(first.chatId)}
               <br />
               {shortDate(shopDate(last.createdAt))}, {shopClock(last.createdAt)}
             </p>
@@ -128,8 +178,8 @@ async function Conversations() {
                 <li key={m.id}>
                   <p className={m.role === "user" ? "font-medium" : "whitespace-pre-line text-muted"}>
                     {m.role === "user" ? "Pelanggan: " : "Bot: "}
-                    {/* PINs and codes stay hidden here too. */}
-                    {m.body.replace(/\b\d{6}\b/g, "••••••")}
+                    {/* Numbers, emails, PINs and codes stay hidden: the public demo lets anyone in here. */}
+                    {redactContacts(m.body)}
                   </p>
                   {m.brain ? (
                     <p className="mt-0.5 text-sm text-faint">Dijawab {BRAIN[m.brain] ?? m.brain}</p>

@@ -12,6 +12,7 @@ import { auth } from "@/server/auth";
 import { createMember, requestPinReset, resetPin, topUp } from "@/server/membership";
 import { deliverLater } from "@/server/notify-after";
 import { requireStaff } from "@/server/session";
+import { clear, clientIp, hitAll, LIMITS, waitText } from "@/server/throttle";
 
 export type FormState = { error?: string; values?: Record<string, string> };
 
@@ -90,6 +91,14 @@ export async function signInMember(_prev: FormState, data: FormData): Promise<Fo
   const phone = normalizePhone(phoneInput);
   if (!phone) return { error: "Nomor WhatsApp belum benar.", values };
   if (!/^\d{6}$/.test(pin)) return { error: "PIN 6 angka.", values };
+  // A 6-digit PIN falls to guessing without a cap: five tries per number, twenty per client.
+  const db = await getDb();
+  const phoneKey = `member-signin:${phone}`;
+  const limit = await hitAll(db, [
+    [phoneKey, LIMITS.memberSignIn],
+    [`member-signin-ip:${await clientIp()}`, LIMITS.memberSignInIp],
+  ]);
+  if (!limit.ok) return { error: `Terlalu banyak percobaan. ${waitText(limit.retryAfterSec)}`, values };
   try {
     await (await auth()).api.signInPhoneNumber({
       body: { phoneNumber: phone, password: pin },
@@ -105,6 +114,7 @@ export async function signInMember(_prev: FormState, data: FormData): Promise<Fo
     }
     throw error;
   }
+  await clear(db, phoneKey);
   redirect("/kartu");
 }
 
@@ -127,6 +137,9 @@ export async function forgotPin(prev: ResetState, data: FormData): Promise<Reset
   if (!normalizePhone(phone)) return { error: "Nomor WhatsApp belum benar.", values };
 
   if (!prev.sent || data.get("step") === "send") {
+    const limit = await hitAll(db, [[`pin-reset-send:${await clientIp()}`, LIMITS.pinResetSend]]);
+    if (!limit.ok)
+      return { error: `Terlalu banyak permintaan kode. ${waitText(limit.retryAfterSec)}`, values };
     const reset = await requestPinReset(db, phone, now);
     if (reset) deliverLater([reset.messageId]);
     return { sent: true, values, ...(reset && isDemoDatabase() ? { demoCode: reset.code } : {}) };
@@ -134,6 +147,8 @@ export async function forgotPin(prev: ResetState, data: FormData): Promise<Reset
 
   const pin = String(data.get("pin") ?? "").trim();
   if (pin !== String(data.get("pin2") ?? "").trim()) return { ...prev, error: "Kedua PIN tidak sama." };
+  const limit = await hitAll(db, [[`pin-reset-ip:${await clientIp()}`, LIMITS.memberSignInIp]]);
+  if (!limit.ok) return { ...prev, error: `Terlalu banyak percobaan. ${waitText(limit.retryAfterSec)}` };
   try {
     await resetPin(db, phone, String(data.get("code") ?? ""), pin, now);
   } catch (error) {

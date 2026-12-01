@@ -9,6 +9,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { auth } from "@/server/auth";
 import { homeFor, isStaffRole } from "@/server/session";
+import { clear, clientIp, hitAll, LIMITS, waitText } from "@/server/throttle";
 
 const WRONG = "Email atau kata sandi salah.";
 
@@ -24,8 +25,16 @@ export async function signInStaff(_prev: SignInState, form: FormData): Promise<S
   const email = String(form.get("email") ?? "");
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, email };
 
-  // Only staff may sign in here. Members get their own phone + PIN login (phase 6).
+  // Password guessing: a few tries per email, a few more per client across emails.
   const db = await getDb();
+  const emailKey = `staff-signin:${parsed.data.email.toLowerCase()}`;
+  const limit = await hitAll(db, [
+    [emailKey, LIMITS.staffSignIn],
+    [`staff-signin-ip:${await clientIp()}`, LIMITS.staffSignInIp],
+  ]);
+  if (!limit.ok) return { error: `Terlalu banyak percobaan. ${waitText(limit.retryAfterSec)}`, email };
+
+  // Only staff may sign in here. Members get their own phone + PIN login (phase 6).
   const [user] = await db
     .select({ role: users.role, isActive: users.isActive })
     .from(users)
@@ -48,6 +57,7 @@ export async function signInStaff(_prev: SignInState, form: FormData): Promise<S
     throw error;
   }
 
+  await clear(db, emailKey);
   redirect(homeFor(role));
 }
 

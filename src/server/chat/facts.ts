@@ -10,6 +10,7 @@ import { barberWeek, DAY_NAMES, shortDate } from "@/domain/schedule";
 import { addDays, clockLabel, shopClock, shopDate, weekday } from "@/domain/time";
 import { rules } from "@/server/backoffice";
 import { getBranchQueue } from "@/server/queue";
+import { wahaNumber } from "./waha";
 
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
@@ -119,6 +120,7 @@ export async function shopFacts(db: Database, now: Date, siteUrl: string): Promi
     now: `${shortDate(today)}, ${shopClock(now)}`,
     siteUrl,
     complaintsWa: brand.whatsappComplaints,
+    whatsappBot: wahaNumber(),
     levels: levels.map((l) => ({
       name: l.name,
       price: l.haircutPrice,

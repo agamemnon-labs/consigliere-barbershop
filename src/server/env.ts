@@ -41,6 +41,37 @@ const schema = z.object({
   WHATSAPP_TEMPLATE_LANG: z.string().min(2).default("id"),
   /** Optional: only these numbers get real messages (comma separated). Empty = everyone. */
   WHATSAPP_ALLOWLIST: z.string().optional(),
+  /**
+   * WAHA (self-hosted WhatsApp Web gateway, unofficial) on our own VPS, behind HTTPS.
+   * All three of URL, key and webhook secret set = the WhatsApp chatbot is on; any unset = off.
+   */
+  WAHA_URL: z
+    .url()
+    .refine((u) => u.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(u), {
+      message: "WAHA_URL harus https (http hanya untuk localhost)",
+    })
+    .optional(),
+  /** The X-Api-Key WAHA requires (WAHA_API_KEY on the VPS). 32+ random characters. */
+  WAHA_API_KEY: z.string().min(32).optional(),
+  /** HMAC key WAHA signs every webhook with (WHATSAPP_HOOK_HMAC_KEY on the VPS). 32+ random characters. */
+  WAHA_WEBHOOK_SECRET: z.string().min(32).optional(),
+  /** WAHA session name. The free WAHA Core runs one session, "default". */
+  WAHA_SESSION: z
+    .string()
+    .regex(/^[\w-]{1,64}$/)
+    .default("default"),
+  /** The bot's own WhatsApp number (62…), shown on the site so customers can message it. */
+  WAHA_NUMBER: z
+    .string()
+    .regex(/^62\d{8,13}$/)
+    .optional(),
+  /**
+   * Optional: the bot only answers these numbers (comma separated, 08… or 62…) and stays
+   * silent to everyone else. For testing on a number that also gets personal chats.
+   */
+  WAHA_ANSWER_ONLY: z.string().optional(),
+  /** Most WhatsApp replies the bot sends per hour across all chats (anti-ban brake). */
+  WAHA_REPLIES_PER_HOUR: z.coerce.number().int().min(1).max(600).default(60),
   /** Telegram @BotFather token. Unset = the Telegram channel is off. */
   TELEGRAM_BOT_TOKEN: z
     .string()

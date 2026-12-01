@@ -200,6 +200,35 @@ describe("forgot PIN", () => {
     expect(await requestPinReset(db, "0899-1111-2222", now)).toBeNull();
   });
 
+  it("burns the code after too many wrong guesses and signs the member out everywhere", async () => {
+    const phone = "0812-0000-0001";
+    const code = (await requestPinReset(db, phone, now))?.code;
+    expect(code).toMatch(/^\d{6}$/);
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 6; i++) await expect(resetPin(db, phone, wrong, "582914", now)).rejects.toThrow();
+    // The right code no longer works: guessing needs a fresh code every few tries.
+    await expect(resetPin(db, phone, code!, "582914", now)).rejects.toThrow("Kode salah");
+
+    const [user] = await db.select().from(s.users).where(eq(s.users.phoneNumber, "6281200000001"));
+    await db.insert(s.sessions).values({
+      token: "stolen-session",
+      userId: user!.id,
+      expiresAt: new Date(now.getTime() + 60_000),
+    });
+    const later = new Date(now.getTime() + 61 * 60_000);
+    const fresh = (await requestPinReset(db, phone, later))?.code;
+    await resetPin(db, phone, fresh!, "582914", later);
+    expect(await db.select().from(s.sessions).where(eq(s.sessions.userId, user!.id))).toHaveLength(0);
+  });
+
+  it("sends only a few codes to one number a day", async () => {
+    const phone = "0812-0000-0002";
+    const day = new Date(now.getTime() + 2 * 24 * 60 * 60_000);
+    const codes = [];
+    for (let i = 0; i < 7; i++) codes.push(await requestPinReset(db, phone, day));
+    expect(codes.filter(Boolean)).toHaveLength(5);
+  });
+
   it("shows the member their card and visits", async () => {
     const [user] = await db.select().from(s.users).where(eq(s.users.phoneNumber, "6281200000001"));
     const card = await memberCard(db, user!.id, now);

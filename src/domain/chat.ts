@@ -56,6 +56,8 @@ export type ShopFacts = {
   now: string;
   siteUrl: string;
   complaintsWa: string;
+  /** The WhatsApp chatbot's number (62…) when it is running, for receipts by WhatsApp. */
+  whatsappBot?: string | null;
   /** `wear`: the level's house dress code, so guests can name a barber by what he wears. */
   levels: { name: string; price: number; wear?: string | null }[];
   services: FactService[];

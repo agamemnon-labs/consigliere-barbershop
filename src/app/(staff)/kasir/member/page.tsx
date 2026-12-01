@@ -9,6 +9,7 @@ import { getDb } from "@/db";
 import { normalizePhone, phoneLabel } from "@/domain/booking";
 import { formatRupiah } from "@/domain/money";
 import { findMember, memberDesk } from "@/server/membership";
+import { staffPhoneLabel } from "@/server/privacy";
 import { requireStaff } from "@/server/session";
 import { CashierTabs } from "../tabs";
 import { SignUpForm, TopUpForm } from "./forms";
@@ -75,7 +76,7 @@ async function Desk({ searchParams }: { searchParams: PageProps<"/kasir/member">
           <div className="pinstripe rounded-2xl p-5 text-suit-fg">
             <p className="condensed num text-lg text-suit-muted">{member.memberNo}</p>
             <p className="mt-1 text-2xl font-semibold">{member.name}</p>
-            <p className="num text-suit-muted">{phoneLabel(member.phone)}</p>
+            <p className="num text-suit-muted">{staffPhoneLabel(member.phone)}</p>
             <dl className="mt-5 grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-sm text-suit-muted">Poin</dt>

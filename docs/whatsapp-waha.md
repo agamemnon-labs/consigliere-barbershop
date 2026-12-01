@@ -62,7 +62,7 @@ seperti WhatsApp Web.
 2. Tempel dua baris ini (klik kanan › Paste), Enter:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/waha-v1/deploy/waha/setup.sh -o setup.sh
+   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/053291c71365f8eb8453f692aa06f80e59013c66/deploy/waha/setup.sh -o setup.sh
    sudo bash setup.sh
    ```
 
@@ -121,4 +121,4 @@ Nomor lama tidak tersentuh apa-apa: WhatsApp-nya tetap jalan normal di HP.
 
 - Status: `sudo bash /opt/consigliere-waha/link.sh --status`
 - Log: `cd /opt/consigliere-waha && sudo docker compose logs --tail 50`
-- Update WAHA: ubah tag image di `docker-compose.yml` di repo, bikin tag git baru (misal `waha-v2`) di commit itu, ganti `waha-v1` di `setup.sh` dan panduan ini, lalu di server unduh `setup.sh` dari tag baru dan jalankan lagi. Skrip sengaja dikunci ke tag, bukan `main`, supaya perubahan di repo tidak otomatis ikut jalan di server.
+- Update WAHA: ubah tag image di `docker-compose.yml` di repo dan merge. Lalu ganti alamat `RAW` di `setup.sh` ke commit baru itu, merge lagi, dan ganti alamat `curl` di langkah 4 ke commit yang memuat `setup.sh` itu. Di server, unduh `setup.sh` dari alamat baru dan jalankan lagi. Skrip sengaja dikunci ke satu commit, bukan `main`, supaya perubahan di repo tidak otomatis ikut jalan di server sebagai root.

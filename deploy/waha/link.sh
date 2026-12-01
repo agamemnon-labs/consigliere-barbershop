@@ -37,13 +37,15 @@ case "${1:-}" in
     ;;
 esac
 
-# Make sure the session exists and is running.
-if [ "$(status)" = "UNKNOWN" ]; then
-  waha POST "/api/sessions" "{\"name\":\"$SESSION\",\"start\":true}" >/dev/null 2>&1 || true
-fi
-if [ "$(status)" = "STOPPED" ] || [ "$(status)" = "FAILED" ]; then
-  waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true
-fi
+# Make sure the session exists and is running. A QR that nobody scanned in time
+# leaves the session FAILED; starting it again brings a fresh QR.
+revive() {
+  case "$(status)" in
+    UNKNOWN) waha POST "/api/sessions" "{\"name\":\"$SESSION\",\"start\":true}" >/dev/null 2>&1 || true ;;
+    STOPPED | FAILED) waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true ;;
+  esac
+}
+revive
 
 for _ in $(seq 1 60); do
   case "$(status)" in
@@ -54,7 +56,11 @@ for _ in $(seq 1 60); do
       ;;
     SCAN_QR_CODE)
       if [ "${1:-}" = "--kode" ] && [ -n "${2:-}" ]; then
-        CODE="$(waha POST "/api/$SESSION/auth/request-code" "{\"phoneNumber\":\"${2//[^0-9]/}\"}" | jq -r '.code // empty')"
+        CODE="$(waha POST "/api/$SESSION/auth/request-code" "{\"phoneNumber\":\"${2//[^0-9]/}\"}" 2>/dev/null | jq -r '.code // empty' || true)"
+        if [ -z "$CODE" ]; then
+          sleep 3
+          continue
+        fi
         echo
         echo "Kode: $CODE"
         echo "Di HP: WhatsApp > Perangkat tertaut > Tautkan perangkat > Tautkan dengan nomor telepon, lalu ketik kode itu."
@@ -66,7 +72,8 @@ for _ in $(seq 1 60); do
         echo "Belum tersambung. Jalankan lagi perintah ini untuk kode baru."
         exit 1
       fi
-      VALUE="$(waha GET "/api/$SESSION/auth/qr?format=raw" | jq -r '.value // empty')"
+      # The status can change between the two calls (just scanned): never stop on that.
+      VALUE="$(waha GET "/api/$SESSION/auth/qr?format=raw" 2>/dev/null | jq -r '.value // empty' || true)"
       if [ -n "$VALUE" ]; then
         clear || true
         echo "Scan pakai HP: WhatsApp > Perangkat tertaut > Tautkan perangkat"
@@ -75,6 +82,17 @@ for _ in $(seq 1 60); do
         qrencode -t ANSIUTF8 -m 2 "$VALUE"
       fi
       sleep 15
+      ;;
+    PASSKEY_REQUIRED | PASSKEY_CONFIRMATION_REQUIRED)
+      echo
+      echo "WhatsApp minta passkey untuk menautkan nomor ini, dan bot tidak bisa memakai passkey."
+      echo "Di HP nomor bot: WhatsApp > Setelan > Akun > Passkey, hapus passkey-nya."
+      echo "Lalu jalankan: sudo bash $DIR/link.sh --ganti"
+      exit 1
+      ;;
+    STOPPED | FAILED)
+      revive
+      sleep 5
       ;;
     *)
       sleep 3

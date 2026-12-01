@@ -1,0 +1,38 @@
+# The only way in from the internet. HTTPS (Let's Encrypt) and an allowlist of
+# exactly the WAHA calls the Consigliere app makes; everything else is 404.
+# WAHA itself still checks X-Api-Key on every call.
+{
+	admin off
+}
+
+{$WAHA_DOMAIN} {
+	request_body {
+		max_size 64KB
+	}
+
+	@send {
+		method POST
+		path /api/sendText /api/sendSeen /api/startTyping /api/stopTyping
+	}
+	@read {
+		method GET
+		path /api/sessions/default /api/default/lids/*
+	}
+
+	handle @send {
+		reverse_proxy waha:3000
+	}
+	handle @read {
+		reverse_proxy waha:3000
+	}
+	handle {
+		respond 404
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}

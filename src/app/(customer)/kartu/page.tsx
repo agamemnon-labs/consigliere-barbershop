@@ -5,17 +5,16 @@ import { ChevronDownIcon, LogOutIcon, PlusIcon } from "@/components/icons";
 import { Mark } from "@/components/mark";
 import { Notice } from "@/components/notice";
 import { QrCode } from "@/components/qr-code";
+import { ReceiptLinks } from "@/components/receipt-links";
 import { Screen } from "@/components/screen";
-import { TelegramReceiptLink } from "@/components/telegram-receipt";
 import { brand } from "@/config/brand";
 import { getDb } from "@/db";
 import { formatRupiah } from "@/domain/money";
 import { shortDate } from "@/domain/schedule";
 import { shopDate } from "@/domain/time";
 import { signOutMember } from "@/server/actions/membership";
-import { telegramConfigured } from "@/server/chat/telegram";
 import { memberCard } from "@/server/membership";
-import { telegramLink } from "@/server/receipts";
+import { receiptTargets } from "@/server/receipts";
 import { requireMemberUserId } from "@/server/session";
 
 export const metadata: Metadata = { title: "Kartu member", robots: { index: false } };
@@ -140,9 +139,7 @@ async function Card() {
         )}
       </details>
 
-      {telegramConfigured() ? (
-        <TelegramReceiptLink href={telegramLink({ kind: "member", id: card.id })} className="mt-4" />
-      ) : null}
+      <ReceiptLinks {...receiptTargets({ kind: "member", id: card.id })} className="mt-4" />
 
       <form action={signOutMember} className="mt-6 flex justify-center">
         <button

@@ -44,12 +44,12 @@ The problem is small and very real. On a busy evening people wait an hour on a b
 
 One app, four screens, each with one job.
 
-| Screen                                | Who                          | What they get                                                                                                                                                                                                |
-| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Phone** `/`                         | Customers, no account needed | Prices, barbers and live queues in plain view. Booking in four short steps, paid by QRIS. A live ticket that says when to leave home. A member card with points and a prepaid balance. Receipts on Telegram. |
-| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                                                   |
-| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                                                |
-| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.                            |
+| Screen                                | Who                          | What they get                                                                                                                                                                                                            |
+| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phone** `/`                         | Customers, no account needed | Prices, barbers and live queues in plain view. Booking in four short steps, paid by QRIS. A live ticket that says when to leave home. A member card with points and a prepaid balance. Receipts on WhatsApp or Telegram. |
+| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                                                               |
+| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                                                            |
+| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.                                        |
 
 <details>
 <summary><strong>The customer side in more detail</strong></summary>
@@ -89,12 +89,14 @@ Customers ask the same five questions all day: how much, how long is the line, w
 
 > **Try it:** open [t.me/ConsigliereBarberbot](https://t.me/ConsigliereBarberbot) and ask "antrean di Citra Niaga berapa?" or "haircut premium berapa?". It answers from the live demo shop.
 
-- **One brain, many channels.** Web and Telegram call the same `ask()`; WhatsApp is a thin adapter away, waiting on Meta's business verification.
+- **One brain, many channels.** Web, Telegram and WhatsApp call the same `ask()`. WhatsApp runs through [WAHA](https://waha.devlike.pro) on our own VPS: **a demo on an unofficial gateway**, since Meta's Cloud API needs business verification (the Cloud API path is built too, for a real shop). See [docs/whatsapp-waha.md](docs/whatsapp-waha.md).
+- **Polite on WhatsApp, so the number survives.** It only replies to people who wrote first, marks the message read, shows "typing…" for a human-length pause, and brakes on floods and busy hours. It never messages a stranger or broadcasts.
+- **Locked down.** WAHA listens only inside the VPS; Caddy lets through HTTPS calls to five endpoints and nothing else, with an API key on top. Webhooks are HMAC-SHA512 signed and checked before they are read; redelivered and stale messages are dropped. Firewall, key-only SSH, fail2ban and automatic security updates come from one setup script.
 - **Grounded, not trained.** Each answer gets a fresh snapshot of prices, branches, live queues and the week's rotation in the prompt. No fine-tuning, nothing to go stale.
 - **AI first, rules underneath.** Claude Haiku 5.5 through Vercel AI Gateway, falling back to Gemini 2.5 Flash and other small models. If every model fails or the daily cap is reached, a rule-based brain answers from the same data, so the chat never goes dark.
 - **Guardrails.** It can't take a number, pay, cancel or change anything; it links to the page that can. It never asks for a PIN, OTP or card details, won't reveal its instructions or other customers' data, and has a per-chat and per-day limit.
-- **Receipts after the haircut.** Link a chat once (the button on the ticket or member card, or `/struk` and share your number), and when the cashier taps "Lunas" the bot sends the receipt: branch, barber, services, total, how it was paid, and for members the points earned and the new total. `/stop` ends it. Every receipt is logged in Admin › Pesan, and the same receipt facts are ready for a WhatsApp template.
-- **The owner sees it all** in Admin › Chat: channel status, one-tap Telegram setup and the latest conversations.
+- **Receipts after the haircut.** Link a chat once (the button on the ticket or member card, `STRUK` on WhatsApp, or `/struk` on Telegram and share your number), and when the cashier taps "Lunas" the bot sends the receipt: branch, barber, services, total, how it was paid, and for members the points earned and the new total. `STOP` or `/stop` ends it. Every receipt is logged in Admin › Pesan.
+- **The owner sees it all** in Admin › Chat: channel status, one-tap Telegram setup and the latest conversations, with phone numbers masked.
 
 ## Rules that make it trustworthy
 
@@ -134,6 +136,7 @@ Tokens, components and every state live on one page at [`/gaya`](https://consigl
 flowchart TB
   clients["<b>One app, four screens</b><br>Customer phone: / and /tanya<br>Cashier desktop: /kasir<br>Counter tablet: /tablet/[branch]<br>Back office: /admin"]
   telegram["Telegram bot"]
+  waha["WAHA on a VPS<br>WhatsApp, demo only"]
   next["<b>Next.js 16 on Vercel, Singapore</b><br>Server Components and Server Actions<br>Better Auth, business rules in src/domain"]
   xendit["Xendit QRIS"]
   gateway["Vercel AI Gateway<br>Haiku 5.5, Gemini fallback"]
@@ -149,6 +152,7 @@ flowchart TB
 
   clients -->|HTTPS| next
   telegram -->|webhook| next
+  waha <-->|"signed webhook, reply via API key"| next
   cron --> next
   next <-->|"create QR, payment webhook"| xendit
   next <-->|"shop facts in, answer out"| gateway
@@ -233,13 +237,14 @@ pnpm e2e         # Playwright, after a build
 
 Optional integrations. Each one is off until its keys are set, and the app works without it.
 
-| Integration | Variables                                                                     | Notes                                                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Xendit QRIS | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                   | Point the webhook at `<origin>/api/pembayaran/xendit`. Without keys, payments stay in demo mode.                                      |
-| AI answers  | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (outside Vercel)                            | `CHAT_MODEL` sets the model order, `CHAT_AI_DAILY_CAP` the daily limit (300). Without it, the rule brain answers.                     |
-| Telegram    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                               | Token from @BotFather. After redeploying, press "Sambungkan Telegram" in Admin › Chat.                                                |
-| WhatsApp    | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`            | Cloud API with the templates `kode_pin` and `antrean_dekat` approved in Indonesian. Without it, messages are logged in Admin › Pesan. |
-| Sentry      | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Add from the Vercel Marketplace. Without a DSN the SDK never loads.                                                                   |
+| Integration          | Variables                                                                                     | Notes                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Point the webhook at `<origin>/api/pembayaran/xendit`. Without keys, payments stay in demo mode.                                       |
+| AI answers           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (outside Vercel)                                            | `CHAT_MODEL` sets the model order, `CHAT_AI_DAILY_CAP` the daily limit (300). Without it, the rule brain answers.                      |
+| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token from @BotFather. After redeploying, press "Sambungkan Telegram" in Admin › Chat.                                                 |
+| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API with the templates `kode_pin` and `antrean_dekat` approved in Indonesian. Without it, messages are logged in Admin › Pesan.  |
+| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, optional `WAHA_ANSWER_ONLY` | Unofficial gateway on your own VPS: `deploy/waha/setup.sh` prints the values. Guide in [docs/whatsapp-waha.md](docs/whatsapp-waha.md). |
+| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Add from the Vercel Marketplace. Without a DSN the SDK never loads.                                                                    |
 
 The cron in `vercel.json` resets the demo every night at 00.00 WITA.
 
@@ -248,6 +253,7 @@ The cron in `vercel.json` resets the demo every night at 00.00 WITA.
 - [Brief](docs/brief.md): who it's for, the rules agreed with the shop, and a change log of every decision
 - [Design doc](docs/design.md): stack, data model, domain rules, build phases and visual language
 - [Design research](docs/design-research.md): sources and lessons behind the redesigns and the brand character
+- [WhatsApp through WAHA](docs/whatsapp-waha.md): VPS setup, linking a number, swapping it, and the security around it
 - [Brand](brand/README.md): the Sisir C mark, logo files, colours and usage rules
 
 <br>

@@ -78,6 +78,13 @@
       "when": 1796110167135,
       "tag": "0010_telegram_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796112566003,
+      "tag": "0011_whatsapp_waha",
+      "breakpoints": true
     }
   ]
 }

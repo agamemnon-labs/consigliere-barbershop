@@ -15,6 +15,9 @@ import {
 } from "@/domain/receipt";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate, shopDayStart } from "@/domain/time";
+import { linkMessage } from "@/domain/whatsapp-bot";
+import { telegramConfigured } from "./chat/telegram";
+import { wahaNumber, waMeLink } from "./chat/waha";
 import { getReceipt } from "./checkout";
 import { authSecret } from "./env";
 
@@ -58,6 +61,15 @@ export function readLinkToken(token: string): LinkTarget | null {
 export function telegramLink(target: LinkTarget | "struk"): string {
   const payload = target === "struk" ? "struk" : linkToken(target);
   return `https://t.me/${brand.telegramBot}?start=${payload}`;
+}
+
+/** Where the "send my receipt" buttons point, per channel; null for a channel that is off. */
+export function receiptTargets(target: LinkTarget): { whatsapp: string | null; telegram: string | null } {
+  const number = wahaNumber();
+  return {
+    whatsapp: number ? waMeLink(number, linkMessage(linkToken(target))) : null,
+    telegram: telegramConfigured() ? telegramLink(target) : null,
+  };
 }
 
 /* ── Links ────────────────────────────────────────────────────────────── */

@@ -29,7 +29,15 @@ export type AskOptions = {
 
 export async function ask(
   db: Database,
-  input: { channel: Channel; chatId: string; text: string; now: Date; siteUrl: string },
+  input: {
+    channel: Channel;
+    chatId: string;
+    text: string;
+    now: Date;
+    siteUrl: string;
+    /** The channel's own message id; a second delivery of the same id fails the insert. */
+    externalId?: string;
+  },
   options: AskOptions = {},
 ): Promise<Answer> {
   const text = input.text.trim().slice(0, MAX_MESSAGE_LENGTH);
@@ -69,6 +77,7 @@ export async function ask(
       chatId: input.chatId,
       role: "user",
       body: secret ? maskSecrets(text) : text,
+      externalId: input.externalId ?? null,
       createdAt: input.now,
     },
     {

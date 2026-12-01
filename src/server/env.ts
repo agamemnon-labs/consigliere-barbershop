@@ -20,6 +20,8 @@ const schema = z.object({
   DEMO_MODE: z.enum(["0", "1"]).optional(),
   /** Staff password the demo data was seeded with (SEED_STAFF_PASSWORD). */
   DEMO_STAFF_PASSWORD: z.string().min(8).optional(),
+  /** "0" stops the demo simulator (fictional customers moving through the queue). On by default in demo mode on a real database. */
+  DEMO_SIM: z.enum(["0", "1"]).optional(),
   /** Bearer token Vercel Cron sends to reset the demo data each night. */
   CRON_SECRET: z.string().min(16).optional(),
   /** WhatsApp Cloud API: a system user's permanent token. Unset (with the id) = messages are only logged. */

@@ -9,6 +9,7 @@ import { shortDate } from "@/domain/schedule";
 import { shopDate } from "@/domain/time";
 import { todayOverview } from "@/server/admin";
 import { applyDueLevels } from "@/server/backoffice";
+import { keepDemoAlive } from "@/server/demo-sim";
 import { AdminShell } from "./_ui/shell";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
@@ -29,6 +30,7 @@ async function Today() {
   const db = await getDb();
   const date = shopDate();
   await applyDueLevels(db, date);
+  await keepDemoAlive(db);
   const branches = await todayOverview(db, date);
   const total = branches.reduce((s, b) => s + b.takings, 0);
   return (

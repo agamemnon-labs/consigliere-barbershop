@@ -241,7 +241,7 @@ Optional integrations. Each one is off until its keys are set, and the app works
 | WhatsApp    | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`            | Cloud API with the templates `kode_pin` and `antrean_dekat` approved in Indonesian. Without it, messages are logged in Admin › Pesan. |
 | Sentry      | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Add from the Vercel Marketplace. Without a DSN the SDK never loads.                                                                   |
 
-The cron in `vercel.json` resets the demo every night at 00.00 WITA.
+The cron in `vercel.json` resets the demo every night at 00.00 WITA. During opening hours a simulated shop day keeps it busy: fictional customers join the queues at all three branches and a bot cashier serves and bills them, catching up whenever a page with the queue is opened (`src/domain/demo-sim.ts`). It only moves its own customers, never a real ticket, and never sends messages. Set `DEMO_SIM=0` to turn it off.
 
 ## Docs
 

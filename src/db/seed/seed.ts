@@ -28,6 +28,11 @@ export type SeedOptions = {
   days?: number;
   /** Put a believable queue on today's first day so the screens aren't empty. Pass the current time. */
   demoQueueAt?: Date;
+  /**
+   * Leave today's queue empty: the live demo's simulator fills it from opening time,
+   * so a reset at midnight doesn't leave a "now" queue stuck at 00.00.
+   */
+  skipTodayQueue?: boolean;
   /** PIN for the demo members. Without it no members are seeded. */
   memberPin?: string;
 };
@@ -197,8 +202,10 @@ export async function seed(db: AnyDb, options: SeedOptions) {
     if (options.demoQueueAt) {
       await seedDemoSales(tx, from, branchRows, barberRows, levelRows);
       await linkMemberVisits(tx);
-      await seedDemoQueue(tx, from, options.demoQueueAt, shifts, branchRows);
-      await payDoneVisits(tx, from);
+      if (!options.skipTodayQueue) {
+        await seedDemoQueue(tx, from, options.demoQueueAt, shifts, branchRows);
+        await payDoneVisits(tx, from);
+      }
     }
   });
 }
@@ -355,7 +362,7 @@ async function seedDemoSales(
       const barber = barbers.find((x) => x.slug === b.slug);
       const level = levels.find((x) => x.slug === b.level);
       if (!branch || !barber || !level) continue;
-      const visits = 3 + Math.floor(rand() * 5);
+      const visits = 5 + Math.floor(rand() * 5);
       for (let v = 0; v < visits; v++) {
         const ticketNo = (tickets.get(branch.id) ?? 0) + 1;
         tickets.set(branch.id, ticketNo);
@@ -431,7 +438,7 @@ async function linkMemberVisits(tx: Tx) {
       .orderBy(desc(s.transactions.createdAt))
       .limit(60);
     // About one visit every ten days or so: every 9th sale at their branch, newest first.
-    const picks = recent.filter((_, n) => n % 9 === i % 9).slice(0, 6 - i);
+    const picks = recent.filter((_, n) => n % 9 === i % 9).slice(0, Math.max(2, 6 - (i % 5)));
     if (picks.length === 0) continue;
     await tx
       .update(s.transactions)

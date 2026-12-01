@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { DEMO_MEMBER_PIN, DEMO_STAFF_PASSWORD } from "@/db/demo-credentials";
 import { seed } from "@/db/seed/seed";
+import { demoSimOn } from "@/server/demo-sim";
 import { demoMode, env } from "@/server/env";
 import { cronJob } from "@/server/monitor";
 
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
       staffPassword: password ?? DEMO_STAFF_PASSWORD,
       demoQueueAt: new Date(),
       memberPin: DEMO_MEMBER_PIN,
+      skipTodayQueue: demoSimOn(),
     }),
   );
   return Response.json({ result: "reset" });

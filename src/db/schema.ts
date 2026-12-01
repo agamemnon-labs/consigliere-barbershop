@@ -573,7 +573,7 @@ export const chatMessages = pgTable(
   "chat_messages",
   {
     id: id(),
-    /** "web", "telegram", later "whatsapp". */
+    /** "web", "telegram" or "whatsapp". */
     channel: text().notNull(),
     chatId: text().notNull(),
     /** "user" or "bot". */
@@ -581,9 +581,15 @@ export const chatMessages = pgTable(
     body: text().notNull(),
     /** For bot rows: which brain answered, "rules" or "ai". */
     brain: text(),
+    /** For user rows: the channel's own message id (WhatsApp), so a redelivered message is answered once. */
+    externalId: text(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.channel, t.chatId, t.createdAt), index().on(t.createdAt)],
+  (t) => [
+    index().on(t.channel, t.chatId, t.createdAt),
+    index().on(t.createdAt),
+    uniqueIndex().on(t.channel, t.externalId),
+  ],
 ).enableRLS();
 
 /**

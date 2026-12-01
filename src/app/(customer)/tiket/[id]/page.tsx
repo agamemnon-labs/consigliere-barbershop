@@ -11,9 +11,9 @@ import { SimulatePay } from "@/components/pay-controls";
 import { PollRefresh } from "@/components/poll-refresh";
 import { QrisPanel } from "@/components/qris-panel";
 import { RateVisit } from "@/components/rate-visit";
+import { ReceiptLinks, type ReceiptTargets } from "@/components/receipt-links";
 import { RememberTicket } from "@/components/remember-ticket";
 import { Screen } from "@/components/screen";
-import { TelegramReceiptLink } from "@/components/telegram-receipt";
 import { Ticket as TicketCard } from "@/components/ticket";
 import { getDb } from "@/db";
 import { leaveHint } from "@/domain/booking";
@@ -22,10 +22,9 @@ import { shopClock, shopDate } from "@/domain/time";
 import { simulatePayment } from "@/server/actions/booking";
 import { rate } from "@/server/actions/rating";
 import { getTicket, type Ticket } from "@/server/booking";
-import { telegramConfigured } from "@/server/chat/telegram";
 import { numberSetting } from "@/server/enqueue";
 import { paymentProvider } from "@/server/payments";
-import { telegramLink } from "@/server/receipts";
+import { receiptTargets } from "@/server/receipts";
 
 export const metadata: Metadata = { title: "Tiket antrean", robots: { index: false } };
 
@@ -86,7 +85,7 @@ async function TicketView({ params }: { params: PageProps<"/tiket/[id]">["params
           place={place}
           now={now}
           graceMin={graceMin}
-          receiptLink={telegramConfigured() ? telegramLink({ kind: "booking", id: ticket.id }) : null}
+          receipts={receiptTargets({ kind: "booking", id: ticket.id })}
         />
       ) : ticket.status === "expired" ? (
         <Ended
@@ -148,15 +147,15 @@ function InLine({
   place,
   now,
   graceMin,
-  receiptLink,
+  receipts,
 }: {
   ticket: Ticket;
   place: Place;
   now: Date;
   /** How long the counter holds a called number (Admin → Aturan). */
   graceMin: number;
-  /** Telegram deep link for this visit's receipt, when the bot is set up. */
-  receiptLink: string | null;
+  /** Chat links for this visit's receipt, when a chatbot is set up. */
+  receipts: ReceiptTargets;
 }) {
   const barber = ticket.barber ?? "barber";
   const hint = leaveHint(place.waitMin, now);
@@ -192,7 +191,7 @@ function InLine({
             />
           </dl>
           <p className="mt-3 text-[0.9375rem] text-muted">Setelah dipanggil, kami tunggu {graceMin} menit</p>
-          {receiptLink ? <TelegramReceiptLink href={receiptLink} className="mt-5" /> : null}
+          <ReceiptLinks {...receipts} className="mt-5" />
         </section>
       );
     case "called":
@@ -216,7 +215,7 @@ function InLine({
           </Status>
           <h1 className="mt-2 text-[1.75rem]">Selamat menikmati</h1>
           {card(shopClock(now), "Mulai jam")}
-          {receiptLink ? <TelegramReceiptLink href={receiptLink} className="mt-5" /> : null}
+          <ReceiptLinks {...receipts} className="mt-5" />
         </section>
       );
     case "done":

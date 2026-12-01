@@ -3,17 +3,28 @@ import { and, asc, count, eq, gte, inArray } from "drizzle-orm";
 import { brand } from "@/config/brand";
 import { type Database, schema as s } from "@/db";
 import { normalizePhone } from "@/domain/booking";
-import { dueNearAlerts, nearTurnBody, nearTurnParams, parseAllowlist, underDailyCap } from "@/domain/notify";
+import {
+  dueNearAlerts,
+  nearTurnBody,
+  nearTurnParams,
+  otpText,
+  parseAllowlist,
+  underDailyCap,
+} from "@/domain/notify";
 import { branchPrefix, type QueueStatus, ticketLabel } from "@/domain/queue";
 import { shopDate, shopDayStart } from "@/domain/time";
+import { chatIdOfPhone } from "@/domain/whatsapp-bot";
 import { sendTelegramMessage, telegramConfigured } from "./chat/telegram";
+import { configuredWaha, replyLikeHuman, wahaConfigured } from "./chat/waha";
 import type { Tx } from "./enqueue";
 import { env } from "./env";
 
 /**
  * WhatsApp through Meta's WhatsApp Cloud API. Every message is written to the
  * outbox first and handed to Meta after the request that caused it has answered.
- * Without WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID nothing leaves the server:
+ * Without WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID, WAHA (the self-hosted
+ * WhatsApp Web gateway, `chat/waha.ts`) carries them when it is set up, but only to
+ * numbers that wrote to the bot first. With neither, nothing leaves the server:
  * messages are only logged, which is what the public demo shows in Admin → Pesan.
  */
 
@@ -94,9 +105,10 @@ export function whatsappSender(): WhatsAppSender | null {
   });
 }
 
+/** Whether WhatsApp messages really go out: through Meta's Cloud API or through WAHA. */
 export function whatsappConnected(): boolean {
   const e = env();
-  return Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID);
+  return Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID) || wahaConfigured();
 }
 
 /** Writes a message to the outbox, to be delivered later. `body` is the log copy, never a secret. */
@@ -114,10 +126,42 @@ export async function queueMessage(
 
 /** Sends one plain message to a Telegram chat; returns Telegram's message id. */
 export type TelegramSend = (chatId: string, text: string) => Promise<string>;
+/** Sends one plain message to a WhatsApp chat through WAHA; returns WhatsApp's message id. */
+export type WahaSend = (chatId: string, text: string) => Promise<string>;
+
+function defaultWaha(): WahaSend | null {
+  const client = configuredWaha();
+  return client ? (chatId, text) => replyLikeHuman(client, chatId, text, { read: false }) : null;
+}
+
+/** Whether this number has written to the bot on WhatsApp: the only numbers WAHA may message. */
+async function wroteFirst(db: Database, phone: string): Promise<boolean> {
+  const chatId = chatIdOfPhone(phone);
+  const [[chat], [link]] = [
+    await db
+      .select({ id: s.chatMessages.id })
+      .from(s.chatMessages)
+      .where(
+        and(
+          eq(s.chatMessages.channel, "whatsapp"),
+          eq(s.chatMessages.chatId, chatId),
+          eq(s.chatMessages.role, "user"),
+        ),
+      )
+      .limit(1),
+    await db
+      .select({ id: s.chatLinks.id })
+      .from(s.chatLinks)
+      .where(and(eq(s.chatLinks.channel, "whatsapp"), eq(s.chatLinks.chatId, chatId)))
+      .limit(1),
+  ];
+  return Boolean(chat || link);
+}
 
 type DeliverOptions = {
   sender?: WhatsAppSender | null;
   telegram?: TelegramSend | null;
+  waha?: WahaSend | null;
   allowlist?: Set<string>;
   now?: Date;
 };
@@ -134,6 +178,7 @@ export async function deliver(db: Database, ids: string[], options: DeliverOptio
   const now = options.now ?? new Date();
   const telegram =
     options.telegram === undefined ? (telegramConfigured() ? sendTelegramMessage : null) : options.telegram;
+  const waha = options.waha === undefined ? defaultWaha() : options.waha;
   const rows = await db
     .select()
     .from(s.outbox)
@@ -162,12 +207,32 @@ export async function deliver(db: Database, ids: string[], options: DeliverOptio
       }
       continue;
     }
-    if (!sender) {
+    if (row.kind === "receipt") {
+      // A WhatsApp receipt goes to a chat that asked for it (STRUK), through WAHA only.
+      if (!waha) {
+        await done({ status: "logged" });
+        continue;
+      }
+      try {
+        const providerId = await waha(row.to, row.body);
+        await done({ status: "sent", providerId, sentAt: new Date(), error: null });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await done({ status: "failed", error: message.slice(0, 300) });
+      }
+      continue;
+    }
+    if (!sender && !waha) {
       await done({ status: "logged" });
       continue;
     }
     if (allowlist.size > 0 && !allowlist.has(row.to)) {
       await done({ status: "skipped", error: "Nomor di luar daftar uji" });
+      continue;
+    }
+    // WhatsApp Web bans numbers that message strangers: WAHA only writes to people who wrote first.
+    if (!sender && !(await wroteFirst(db, row.to))) {
+      await done({ status: "skipped", error: "Belum pernah chat ke WhatsApp toko" });
       continue;
     }
     const [{ n } = { n: 0 }] = await db
@@ -185,11 +250,13 @@ export async function deliver(db: Database, ids: string[], options: DeliverOptio
       continue;
     }
     try {
-      const providerId = await sender.send({
-        kind: (row.kind ?? "otp") as MessageKind,
-        to: row.to,
-        params: row.params ?? [],
-      });
+      const kind = (row.kind ?? "otp") as MessageKind;
+      const providerId = sender
+        ? await sender.send({ kind, to: row.to, params: row.params ?? [] })
+        : await (waha as WahaSend)(
+            chatIdOfPhone(row.to),
+            kind === "otp" ? otpText(brand.name, row.params?.[0] ?? "") : row.body,
+          );
       await done({ status: "sent", providerId, sentAt: new Date(), error: null });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

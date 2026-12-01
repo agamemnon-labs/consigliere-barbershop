@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Notice } from "@/components/notice";
 import { getDb } from "@/db";
-import { maskId, maskPhone, redactContacts } from "@/domain/privacy";
+import { maskId, redactContacts } from "@/domain/privacy";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate } from "@/domain/time";
+import { maskChatId } from "@/domain/whatsapp-bot";
 import { outboxList } from "@/server/backoffice";
 import { whatsappConnected } from "@/server/whatsapp";
 import { AdminShell } from "../_ui/shell";
@@ -53,7 +54,7 @@ async function Messages() {
             className="grid gap-1 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
           >
             <p className="num text-sm text-muted">
-              {m.channel === "telegram" ? `Telegram ${maskId(m.to)}` : maskPhone(m.to)}
+              {m.channel === "telegram" ? `Telegram ${maskId(m.to)}` : maskChatId(m.to)}
               <br />
               {shortDate(shopDate(m.createdAt))}, {shopClock(m.createdAt)}
             </p>

@@ -5,10 +5,12 @@ import { getDb } from "@/db";
 import { maskId, redactContacts } from "@/domain/privacy";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate } from "@/domain/time";
+import { maskChatId } from "@/domain/whatsapp-bot";
 import { connectTelegramAction } from "@/server/actions/admin";
 import { aiEnabled } from "@/server/chat/ai";
 import { recentChats } from "@/server/chat/answer";
 import { telegramConfigured, webhookStatus } from "@/server/chat/telegram";
+import { configuredWaha } from "@/server/chat/waha";
 import { AdminForm } from "../_ui/form";
 import { AdminShell } from "../_ui/shell";
 
@@ -82,7 +84,49 @@ async function Channels() {
           </>
         )}
       </section>
+
+      <WhatsAppChannel />
     </div>
+  );
+}
+
+/** Read-only on purpose: linking a phone happens on the VPS, never from a page a demo visitor can open. */
+async function WhatsAppChannel() {
+  const client = configuredWaha();
+  let state: { status: string; me: string | null } | null = null;
+  let error: string | null = null;
+  if (client) {
+    try {
+      state = await client.status();
+    } catch (e) {
+      error = e instanceof Error ? e.message : "WAHA tidak bisa dihubungi";
+    }
+  }
+  return (
+    <section className="rounded-2xl border border-rule bg-surface p-4">
+      <h2 className="text-lg font-medium">WhatsApp</h2>
+      <p className="mt-1 text-muted">
+        Lewat WAHA di server sendiri, jalur tidak resmi untuk demo. Bot hanya membalas, tidak pernah mengirim
+        duluan
+      </p>
+      {!client ? (
+        <Notice tone="info" title="WhatsApp belum diatur" className="mt-3">
+          Isi WAHA_URL, WAHA_API_KEY dan WAHA_WEBHOOK_SECRET di Vercel (panduan: docs/whatsapp-waha.md)
+        </Notice>
+      ) : error ? (
+        <Notice tone="alert" title="WAHA tidak bisa dihubungi" className="mt-3">
+          {error}
+        </Notice>
+      ) : state?.status === "WORKING" ? (
+        <p className="mt-2">
+          Tersambung{state.me ? <span className="num"> sebagai {maskChatId(state.me)}</span> : null}
+        </p>
+      ) : (
+        <Notice tone="warn" title="Nomor belum tersambung" className="mt-3">
+          Status {state?.status ?? "tidak diketahui"}. Scan QR dari server WAHA, lihat panduan
+        </Notice>
+      )}
+    </section>
   );
 }
 
@@ -121,7 +165,11 @@ async function Conversations() {
           >
             <p className="num text-sm text-muted">
               {CHANNEL[first.channel] ?? first.channel}{" "}
-              {first.channel === "web" ? first.chatId.slice(0, 6) : maskId(first.chatId)}
+              {first.channel === "web"
+                ? first.chatId.slice(0, 6)
+                : first.channel === "whatsapp"
+                  ? maskChatId(first.chatId)
+                  : maskId(first.chatId)}
               <br />
               {shortDate(shopDate(last.createdAt))}, {shopClock(last.createdAt)}
             </p>

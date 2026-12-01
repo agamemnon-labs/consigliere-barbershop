@@ -38,17 +38,21 @@ case "${1:-}" in
 esac
 
 # Make sure the session exists and is running. A QR that nobody scanned in time
-# leaves the session FAILED; starting it again brings a fresh QR.
+# leaves the session FAILED, and WAHA ignores "start" on a FAILED session (it still
+# counts as running): only "restart" brings a fresh QR.
 revive() {
   case "$(status)" in
     UNKNOWN) waha POST "/api/sessions" "{\"name\":\"$SESSION\",\"start\":true}" >/dev/null 2>&1 || true ;;
-    STOPPED | FAILED) waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true ;;
+    STOPPED) waha POST "/api/sessions/$SESSION/start" >/dev/null 2>&1 || true ;;
+    FAILED) waha POST "/api/sessions/$SESSION/restart" >/dev/null 2>&1 || true ;;
   esac
 }
 revive
 
+echo "Menyiapkan WhatsApp, QR muncul sebentar lagi (biasanya kurang dari 1 menit)..."
 for _ in $(seq 1 60); do
-  case "$(status)" in
+  STATE="$(status)"
+  case "$STATE" in
     WORKING)
       echo
       echo "Tersambung. Bot jalan di nomor $(me)."
@@ -91,10 +95,17 @@ for _ in $(seq 1 60); do
       exit 1
       ;;
     STOPPED | FAILED)
+      echo "Status $STATE, menyalakan ulang..."
+      revive
+      sleep 5
+      ;;
+    UNKNOWN)
+      echo "WAHA belum menjawab. Cek: cd $DIR && sudo docker compose ps"
       revive
       sleep 5
       ;;
     *)
+      echo "Status $STATE, tunggu..."
       sleep 3
       ;;
   esac

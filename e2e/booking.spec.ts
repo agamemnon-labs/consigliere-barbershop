@@ -21,7 +21,9 @@ test("a customer takes a number, pays by (demo) QRIS and lands in the queue", as
   await expect(page.getByLabel("Classic Shaving")).toBeChecked();
   await page.getByRole("button", { name: "Lanjut" }).click();
 
-  // Step 4: name, number, pay.
+  // Step 4: name, number, pay. Arriving here must not have submitted the empty form.
+  await expect(page.getByRole("heading", { name: "Atas nama siapa?" })).toBeVisible();
+  await expect(page.locator("input:user-invalid")).toHaveCount(0);
   await page.getByLabel("Nama panggilan").fill("Bima");
   await page.getByLabel("Nomor WhatsApp").fill("0812 9999 0001");
   await page.getByRole("button", { name: /^Bayar .+ pakai QRIS$/ }).click();

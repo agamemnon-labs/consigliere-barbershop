@@ -56,6 +56,8 @@ All four of check, typecheck, test and build must pass before a push. CI runs th
   - A `<Suspense>` skeleton matches the height of what streams in, or the footer jumps (CLS).
   - Better Auth's rate limiter only runs on its HTTP handler, and `auth.api.*` calls from a server action skip it. There is no `/api/auth` route on purpose; every public form (sign-in, PIN reset, booking, chat, top-up) counts attempts with `hitAll()` from `src/server/throttle.ts`. A new public action or route gets a limit too.
   - The public demo makes every visitor an owner: anything real people send (Telegram, WhatsApp) or type (phone numbers) must be masked on staff screens (`redactContacts`, `maskPhone`, `staffPhoneLabel`). Never build a webhook or callback URL from request headers; use `siteOrigin()`.
+  - Two buttons swapped in one slot by a condition (`type="button"` "Lanjut" and `type="submit"` "Bayar") need different `key`s. Otherwise React reuses the element, it becomes a submit button before the browser runs the click's default action, and the form submits on the tap that only meant "next".
+  - Badges and highlights must be true: "Paling sepi" never goes on one of two equal queues (`quietest()` returns null on a tie).
   - Grid children default to `min-width: auto`, so a `<select>` with long options pushes the grid wider than its column. Use `grid-cols-1` and `min-w-0` on controls.
 
 ## Design rules (Nopal hates anything that looks AI-generated)

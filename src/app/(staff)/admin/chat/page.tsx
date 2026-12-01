@@ -89,31 +89,59 @@ async function Channels() {
 const CHANNEL = { web: "Web", telegram: "Telegram", whatsapp: "WhatsApp" } as Record<string, string>;
 const BRAIN = { rules: "aturan", ai: "AI", limit: "batas harian" } as Record<string, string>;
 
+type ChatRow = Awaited<ReturnType<typeof recentChats>>[number];
+
+/**
+ * The latest lines grouped into conversations: the most recently active chat first, and inside
+ * each one the lines in the order they were said, so a question sits above its answer.
+ */
+function conversations(rows: ChatRow[]) {
+  const byChat = new Map<string, ChatRow[]>();
+  for (const row of rows) {
+    const key = `${row.channel}:${row.chatId}`;
+    const lines = byChat.get(key) ?? [];
+    lines.push(row);
+    byChat.set(key, lines);
+  }
+  return [...byChat.values()].map((lines) => lines.toReversed());
+}
+
 async function Conversations() {
   const rows = await recentChats(await getDb());
   if (rows.length === 0) return <p className="mt-4 text-muted">Belum ada percakapan</p>;
   return (
     <ul className="mt-4 overflow-hidden rounded-2xl border border-rule bg-surface">
-      {rows.map((m) => (
-        <li
-          key={m.id}
-          className="grid gap-1 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
-        >
-          <p className="num text-sm text-muted">
-            {CHANNEL[m.channel] ?? m.channel} {m.channel === "web" ? m.chatId.slice(0, 6) : maskId(m.chatId)}
-            <br />
-            {shortDate(shopDate(m.createdAt))}, {shopClock(m.createdAt)}
-          </p>
-          <div>
-            <p className={m.role === "user" ? "font-medium" : "whitespace-pre-line text-muted"}>
-              {m.role === "user" ? "Pelanggan: " : "Bot: "}
-              {/* Numbers, emails, PINs and codes stay hidden: the public demo lets anyone in here. */}
-              {redactContacts(m.body)}
+      {conversations(rows).map((lines) => {
+        const first = lines[0] as ChatRow;
+        const last = lines[lines.length - 1] as ChatRow;
+        return (
+          <li
+            key={`${first.channel}:${first.chatId}`}
+            className="grid gap-2 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
+          >
+            <p className="num text-sm text-muted">
+              {CHANNEL[first.channel] ?? first.channel}{" "}
+              {first.channel === "web" ? first.chatId.slice(0, 6) : maskId(first.chatId)}
+              <br />
+              {shortDate(shopDate(last.createdAt))}, {shopClock(last.createdAt)}
             </p>
-            {m.brain ? <p className="mt-1 text-sm text-faint">Dijawab {BRAIN[m.brain] ?? m.brain}</p> : null}
-          </div>
-        </li>
-      ))}
+            <ol className="grid gap-2">
+              {lines.map((m) => (
+                <li key={m.id}>
+                  <p className={m.role === "user" ? "font-medium" : "whitespace-pre-line text-muted"}>
+                    {m.role === "user" ? "Pelanggan: " : "Bot: "}
+                    {/* Numbers, emails, PINs and codes stay hidden: the public demo lets anyone in here. */}
+                    {redactContacts(m.body)}
+                  </p>
+                  {m.brain ? (
+                    <p className="mt-0.5 text-sm text-faint">Dijawab {BRAIN[m.brain] ?? m.brain}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </li>
+        );
+      })}
     </ul>
   );
 }

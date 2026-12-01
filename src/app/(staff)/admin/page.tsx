@@ -49,7 +49,7 @@ async function Today() {
             </p>
             <dl className="mt-3 grid grid-cols-3 gap-2">
               <Stat label="Selesai" value={b.served} />
-              <Stat label="Antre" value={b.inLine} tone={b.inLine > 0 ? "butter" : undefined} />
+              <Stat label="Antre" value={b.inLine} />
               <Stat label="Barber" value={b.barbers} />
             </dl>
             <Link
@@ -66,9 +66,9 @@ async function Today() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: "butter" }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className={`rounded-xl px-3 py-2 ${tone === "butter" ? "bg-butter text-butter-ink" : "bg-sunk"}`}>
+    <div className="rounded-xl bg-sunk px-3 py-2">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="num text-xl font-semibold">{value}</dd>
     </div>

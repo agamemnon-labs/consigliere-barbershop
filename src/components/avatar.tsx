@@ -9,15 +9,9 @@ import { dressFor } from "@/config/brand";
  * photos of actors are not ours to use, so the shop draws its own family.
  *
  * Without a level (members, examples) it stays a monogram: the initial in sign-painter slab on
- * a round tint, like a stamp on a shop card.
+ * a round kraft tint, like a stamp on a shop card. One tint for everyone: mint, blue and butter
+ * carry meaning (free, selected, called), so they never colour a name.
  */
-
-const tints = [
-  "bg-mint text-mint-ink",
-  "bg-blue-soft text-blue",
-  "bg-butter text-butter-ink",
-  "bg-sunk text-fg",
-] as const;
 
 function hash(text: string) {
   let h = 0;
@@ -62,7 +56,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`slab inline-flex shrink-0 items-center justify-center rounded-full leading-none ${sizes[size]} ${tints[hash(name) % tints.length]} ${className}`}
+      className={`slab inline-flex shrink-0 items-center justify-center rounded-full leading-none ${sizes[size]} bg-sunk text-fg ${className}`}
     >
       {name.slice(0, 1).toUpperCase()}
     </span>

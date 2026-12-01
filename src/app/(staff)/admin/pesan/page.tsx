@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Notice } from "@/components/notice";
 import { getDb } from "@/db";
-import { phoneLabel } from "@/domain/booking";
+import { maskId, maskPhone, redactContacts } from "@/domain/privacy";
 import { shortDate } from "@/domain/schedule";
 import { shopClock, shopDate } from "@/domain/time";
 import { outboxList } from "@/server/backoffice";
@@ -53,13 +53,13 @@ async function Messages() {
             className="grid gap-1 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
           >
             <p className="num text-sm text-muted">
-              {m.channel === "telegram" ? `Telegram ${m.to}` : phoneLabel(m.to)}
+              {m.channel === "telegram" ? `Telegram ${maskId(m.to)}` : maskPhone(m.to)}
               <br />
               {shortDate(shopDate(m.createdAt))}, {shopClock(m.createdAt)}
             </p>
             <div>
-              {/* One-time codes stay hidden, even from admins (older rows still hold them). */}
-              <p className="whitespace-pre-line">{m.body.replace(/\b\d{6}\b/g, "••••••")}</p>
+              {/* Codes, numbers and emails stay hidden, even from admins (older rows still hold codes). */}
+              <p className="whitespace-pre-line">{redactContacts(m.body)}</p>
               <p className={`mt-1 text-sm font-medium ${STATUS[m.status].className}`}>
                 {STATUS[m.status].label}
                 {m.error ? <span className="font-normal text-muted">, {m.error}</span> : null}

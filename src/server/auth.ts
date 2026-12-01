@@ -60,6 +60,13 @@ export function createAuth(
       updateAge: 60 * 60 * 24,
       cookieCache: { enabled: true, maxAge: 60 * 5 },
     },
+    /*
+     * No HTTP handler is mounted (there is no /api/auth route): every sign-in runs
+     * through our server actions, which call `auth.api.*` and rate-limit themselves
+     * (src/server/throttle.ts). Better Auth's own limiter only sees HTTP requests, so
+     * it is kept just in case a handler is added later, and the phone OTP endpoints
+     * we never use stay closed even then: a stored but unsent OTP could be guessed.
+     */
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -67,10 +74,21 @@ export function createAuth(
       max: 60,
       customRules: {
         "/sign-in/email": { window: 15 * 60, max: 5 },
-        // A 6-digit PIN is guessable without a tight limit: 5 tries per 15 minutes per client.
         "/sign-in/phone-number": { window: 15 * 60, max: 5 },
       },
     },
+    disabledPaths: [
+      "/phone-number/send-otp",
+      "/phone-number/verify",
+      "/phone-number/request-password-reset",
+      "/phone-number/reset-password",
+      "/request-password-reset",
+      "/reset-password",
+      "/update-user",
+      "/change-email",
+      "/change-password",
+      "/delete-user",
+    ],
     advanced: {
       cookiePrefix: "consigliere",
       database: { generateId: "uuid" },

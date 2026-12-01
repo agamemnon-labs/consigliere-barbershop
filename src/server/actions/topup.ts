@@ -7,6 +7,7 @@ import { getDb, schema as s } from "@/db";
 import { MemberError } from "@/domain/membership";
 import { PaymentError, paymentProvider } from "@/server/payments";
 import { requireMemberUserId } from "@/server/session";
+import { hitAll, LIMITS, waitText } from "@/server/throttle";
 import { createTopupOrder, settleTopup } from "@/server/topup";
 
 export type TopupState = { error?: string };
@@ -16,14 +17,12 @@ export async function startTopup(_prev: TopupState, data: FormData): Promise<Top
   const userId = await requireMemberUserId();
   const packageId = z.uuid().safeParse(data.get("package"));
   if (!packageId.success) return { error: "Pilih paket dulu." };
+  const db = await getDb();
+  const limit = await hitAll(db, [[`topup:${userId}`, LIMITS.topup]]);
+  if (!limit.ok) return { error: `Terlalu banyak top-up dibuka. ${waitText(limit.retryAfterSec)}` };
   let id: string;
   try {
-    id = await createTopupOrder(
-      await getDb(),
-      { userId, packageId: packageId.data },
-      new Date(),
-      paymentProvider(),
-    );
+    id = await createTopupOrder(db, { userId, packageId: packageId.data }, new Date(), paymentProvider());
   } catch (error) {
     if (error instanceof MemberError) return { error: error.message };
     if (error instanceof PaymentError)

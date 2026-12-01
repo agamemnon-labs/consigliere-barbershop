@@ -5,8 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { buttonClass } from "@/components/button";
 import { ChevronRightIcon } from "@/components/icons";
 import { getDb } from "@/db";
-import { phoneLabel } from "@/domain/booking";
 import { memberList } from "@/server/backoffice";
+import { staffPhoneLabel } from "@/server/privacy";
 import { inputClass } from "../_ui/fields";
 import { AdminShell } from "../_ui/shell";
 
@@ -59,7 +59,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
                   <span className="num block text-sm text-muted">{m.memberNo}</span>
                 </span>
                 <span className="num hidden text-sm text-muted sm:inline">
-                  {m.phone ? phoneLabel(m.phone) : ""}
+                  {m.phone ? staffPhoneLabel(m.phone) : ""}
                 </span>
                 {m.status !== "active" ? (
                   <span className="rounded-md bg-danger-soft px-1.5 py-0.5 text-xs font-medium text-danger">

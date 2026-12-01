@@ -37,8 +37,10 @@ export async function seed(db: AnyDb, options: SeedOptions) {
   const days = options.days ?? 14;
 
   await db.transaction(async (tx) => {
+    // chat_messages too: in the public demo anyone can read Admin → Chat, so real
+    // people's chats with the bots are kept for one shop day at most.
     await tx.execute(sql`truncate table
-      audit_log, outbox, chat_links, topup_orders, point_ledger, balance_ledger, credit_ledger, ratings, transactions,
+      audit_log, outbox, chat_links, chat_messages, topup_orders, point_ledger, balance_ledger, credit_ledger, ratings, transactions,
       queue_entries, bookings, members, customers, display_devices,
       sessions, accounts, verifications, rate_limits, users,
       package_items, service_variants, services, barber_shifts, barber_level_history,

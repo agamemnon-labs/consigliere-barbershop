@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Sets up WAHA for Consigliere's WhatsApp chatbot on a fresh Ubuntu 24.04 VPS, locked down.
 #
-#   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/main/deploy/waha/setup.sh -o setup.sh
+#   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/waha-v1/deploy/waha/setup.sh -o setup.sh
 #   sudo bash setup.sh
 #
 # Safe to run again: it keeps the existing keys and the WhatsApp login.
+# Pinned to the git tag waha-v1, so a later push to main never changes what runs here as root.
+# To update: tag a new reviewed commit (waha-v2) and change the tag in this file and the guide.
 # Options (environment variables): SITE_URL (default the live Vercel site), WAHA_DOMAIN (default <ip>.sslip.io).
 set -euo pipefail
 
 SITE_URL="${SITE_URL:-https://consigliere-barbershop.vercel.app}"
-RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/main/deploy/waha"
+RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/waha-v1/deploy/waha"
 DIR=/opt/consigliere-waha
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }

@@ -11,6 +11,7 @@ import {
   nextPosition,
   type QueueEntry,
   QueueError,
+  quietest,
   start,
   ticketLabel,
   waitForNewcomer,
@@ -152,5 +153,37 @@ describe("branchPrefix", () => {
 describe("ticketLabel", () => {
   it("pads the daily number", () => {
     expect(ticketLabel("P", 14)).toBe("P 014");
+  });
+});
+
+describe("quietest", () => {
+  it("marks the shortest wait", () => {
+    expect(
+      quietest([
+        { key: "c", waitMin: 30, waiting: 6 },
+        { key: "b", waitMin: 15, waiting: 6 },
+      ]),
+    ).toBe("b");
+  });
+
+  it("breaks an equal wait on fewer people waiting", () => {
+    expect(
+      quietest([
+        { key: "c", waitMin: 30, waiting: 6 },
+        { key: "b", waitMin: 30, waiting: 4 },
+        { key: "p", waitMin: 60, waiting: 7 },
+      ]),
+    ).toBe("b");
+  });
+
+  it("marks nothing when the top two are the same, or there is only one", () => {
+    expect(
+      quietest([
+        { key: "c", waitMin: 30, waiting: 6 },
+        { key: "b", waitMin: 30, waiting: 6 },
+        { key: "p", waitMin: 60, waiting: 7 },
+      ]),
+    ).toBeNull();
+    expect(quietest([{ key: "c", waitMin: 0, waiting: 0 }])).toBeNull();
   });
 });

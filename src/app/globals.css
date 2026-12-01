@@ -337,6 +337,18 @@
   }
 }
 
+/*
+ * Home: once the customer holds a real number (the banner above the hero), the sample ticket
+ * steps aside, so two different numbers never sit on one screen. Unlayered, so it wins over
+ * the hero's spacing utilities.
+ */
+main:has([data-my-ticket]) .hero-sample {
+  display: none;
+}
+main:has([data-my-ticket]) .hero-title {
+  padding-top: 0;
+}
+
 /* Receipts print on 58 mm thermal paper: only the receipt, no shell, ink on white. */
 @media print {
   @page {

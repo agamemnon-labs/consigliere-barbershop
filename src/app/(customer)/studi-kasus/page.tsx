@@ -22,28 +22,24 @@ const surfaces = [
     where: "HP",
     what: "Lihat antrean, ambil nomor, bayar QRIS, pantau giliran",
     icon: TicketIcon,
-    tile: "bg-accent text-accent-fg",
   },
   {
     title: "Kasir",
-    where: "Desktop",
+    where: "komputer",
     what: "Papan antrean per barber, panggil, bayar, struk",
     icon: WalletIcon,
-    tile: "bg-butter text-butter-ink",
   },
   {
     title: "Tablet toko",
-    where: "Layar",
+    where: "meja depan",
     what: "Nomor yang dipanggil, tanpa nama pelanggan",
     icon: MonitorIcon,
-    tile: "bg-mint text-mint-ink",
   },
   {
     title: "Back office",
-    where: "Pemilik",
+    where: "HP atau laptop",
     what: "Laporan, komisi, rotasi barber, harga, member",
     icon: ChartIcon,
-    tile: "bg-blue-soft text-blue",
   },
 ];
 
@@ -69,6 +65,7 @@ const stack = [
   "Postgres di Supabase dengan Drizzle, RLS di setiap tabel",
   "Better Auth: email untuk staf, nomor WhatsApp dan PIN untuk member",
   "QRIS lewat Xendit, dengan mode demo tanpa uang sungguhan",
+  "Chatbot di web dan Telegram yang menjawab dari data toko saat itu, plus struk otomatis ke Telegram",
   "Aturan bisnis sebagai fungsi murni yang dites, plus tes ujung ke ujung di Playwright",
 ];
 
@@ -87,15 +84,18 @@ export default function CaseStudyPage() {
       </p>
 
       <h2 className="mt-10 text-xl">Satu aplikasi, empat layar</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-3">
+      <ul className="mt-3 overflow-hidden rounded-2xl border border-rule bg-surface">
         {surfaces.map((x) => (
-          <li key={x.title} className="rounded-2xl border border-rule bg-surface p-4">
-            <span className={`inline-flex size-10 items-center justify-center rounded-xl ${x.tile}`}>
-              <x.icon size={20} />
+          <li key={x.title} className="flex gap-3 border-b border-rule px-4 py-3.5 last:border-b-0">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-sunk">
+              <x.icon size={22} />
             </span>
-            <p className="mt-3 font-semibold">{x.title}</p>
-            <p className="text-sm text-faint">{x.where}</p>
-            <p className="mt-1.5 text-sm text-muted">{x.what}</p>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                {x.title} <span className="font-normal text-faint">di {x.where}</span>
+              </span>
+              <span className="block text-[0.9375rem] text-muted">{x.what}</span>
+            </span>
           </li>
         ))}
       </ul>

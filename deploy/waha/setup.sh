@@ -25,7 +25,7 @@ fi
 say "1/7 Update sistem dan pasang alat (Docker, firewall, fail2ban, update otomatis)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-# Keep any config file the image already changed (Azure and others do) instead of stopping to ask.
+# Keep any config file the image already changed (many cloud images do) instead of stopping to ask.
 APT_OPTS=(-y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 apt-get "${APT_OPTS[@]}" upgrade
 apt-get "${APT_OPTS[@]}" install docker.io docker-compose-v2 ufw fail2ban unattended-upgrades qrencode jq curl openssl
@@ -121,7 +121,7 @@ for _ in $(seq 1 24); do
 done
 if [ -z "$HTTPS_OK" ]; then
   echo "PERINGATAN: HTTPS di https://$WAHA_DOMAIN belum jalan."
-  echo "Cek port 80 dan 443 terbuka di firewall cloud (Azure: Networking), tunggu 5 menit, lalu jalankan skrip ini lagi."
+  echo "Cek port 80 dan 443 terbuka di firewall penyedia cloud, tunggu 5 menit, lalu jalankan skrip ini lagi."
   echo "Log: cd $DIR && sudo docker compose logs caddy --tail 30"
   exit 1
 fi

@@ -38,12 +38,12 @@ Built into the webhook (`src/app/api/whatsapp/route.ts`, `src/server/chat/whatsa
 
 ## Files
 
-| File                 | Purpose                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `setup.sh`           | Installs and hardens a fresh Ubuntu 24.04 VPS, starts WAHA and Caddy, prints the keys |
-| `link.sh`            | Links or swaps the WhatsApp number (QR or pairing code), shows status                 |
-| `docker-compose.yml` | WAHA (pinned tag, GOWS engine) and Caddy                                              |
-| `Caddyfile`          | HTTPS and the API allowlist                                                           |
+| File                 | Purpose                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `setup.sh`           | Installs and hardens a fresh Ubuntu 24.04 VPS, starts WAHA and Caddy, checks HTTPS, prints the keys |
+| `link.sh`            | Links or swaps the WhatsApp number (QR or pairing code), shows status                               |
+| `docker-compose.yml` | WAHA (pinned tag, GOWS engine) and Caddy                                                            |
+| `Caddyfile`          | HTTPS and the API allowlist                                                                         |
 
 `setup.sh` downloads the other files from a pinned commit, so a push to `main` never changes
 what runs on the server as root. To update WAHA, bump the image tag, merge, then point `RAW` in

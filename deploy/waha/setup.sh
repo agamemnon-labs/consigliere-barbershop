@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Sets up WAHA for Consigliere's WhatsApp chatbot on a fresh Ubuntu 24.04 VPS (Azure for Students B1s, or any), locked down.
+# Sets up WAHA for Consigliere's WhatsApp chatbot on a fresh Ubuntu 24.04 VPS (1 GB RAM is enough), locked down.
 #
 #   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/<commit>/deploy/waha/setup.sh -o setup.sh
-#   (the exact line, with the pinned commit, is in docs/whatsapp-waha.md)
 #   sudo bash setup.sh
 #
 # Safe to run again: it keeps the existing keys and the WhatsApp login.
 # Pinned to a reviewed commit, so a later push to main never changes what runs here as root.
-# To update: change RAW below to the new reviewed commit, then the guide's curl line to the commit
-# that holds this file.
+# To update: change RAW below to the new reviewed commit, then download this file from the commit
+# that holds it. See deploy/waha/README.md.
 # Options (environment variables): SITE_URL (default the live Vercel site), WAHA_DOMAIN (default <ip>.sslip.io).
 set -euo pipefail
 
@@ -30,7 +29,7 @@ apt-get -y -q upgrade
 apt-get -y -q install docker.io docker-compose-v2 ufw fail2ban unattended-upgrades qrencode jq curl openssl
 systemctl enable --now docker
 
-# A 1 GB server (Azure B1s) needs a little swap so an update or a busy minute never kills WAHA.
+# A 1 GB server needs a little swap so an update or a busy minute never kills WAHA.
 if ! swapon --show | grep -q .; then
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
@@ -69,7 +68,7 @@ CONF
   echo "Login SSH pakai password dimatikan."
 else
   echo "PERINGATAN: belum ada SSH key di server ini, jadi login password belum dimatikan."
-  echo "Buat server pakai SSH key (lihat panduan), lalu jalankan skrip ini lagi."
+  echo "Tambahkan SSH key ke server, lalu jalankan skrip ini lagi."
 fi
 systemctl enable --now fail2ban
 

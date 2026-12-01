@@ -111,7 +111,7 @@ async function WhatsAppChannel() {
       </p>
       {!client ? (
         <Notice tone="info" title="WhatsApp belum diatur" className="mt-3">
-          Isi WAHA_URL, WAHA_API_KEY dan WAHA_WEBHOOK_SECRET di Vercel (panduan: docs/whatsapp-waha.md)
+          Isi WAHA_URL, WAHA_API_KEY dan WAHA_WEBHOOK_SECRET di Vercel (lihat deploy/waha/README.md)
         </Notice>
       ) : error ? (
         <Notice tone="alert" title="WAHA tidak bisa dihubungi" className="mt-3">
@@ -123,7 +123,7 @@ async function WhatsAppChannel() {
         </p>
       ) : (
         <Notice tone="warn" title="Nomor belum tersambung" className="mt-3">
-          Status {state?.status ?? "tidak diketahui"}. Scan QR dari server WAHA, lihat panduan
+          Status {state?.status ?? "tidak diketahui"}. Tautkan nomor dari server WAHA dengan link.sh
         </Notice>
       )}
     </section>

@@ -47,8 +47,10 @@ revive() {
 }
 revive
 
+echo "Menyiapkan WhatsApp, QR muncul sebentar lagi (biasanya kurang dari 1 menit)..."
 for _ in $(seq 1 60); do
-  case "$(status)" in
+  STATE="$(status)"
+  case "$STATE" in
     WORKING)
       echo
       echo "Tersambung. Bot jalan di nomor $(me)."
@@ -91,10 +93,17 @@ for _ in $(seq 1 60); do
       exit 1
       ;;
     STOPPED | FAILED)
+      echo "Status $STATE, menyalakan ulang..."
+      revive
+      sleep 5
+      ;;
+    UNKNOWN)
+      echo "WAHA belum menjawab. Cek: cd $DIR && sudo docker compose ps"
       revive
       sleep 5
       ;;
     *)
+      echo "Status $STATE, tunggu..."
       sleep 3
       ;;
   esac

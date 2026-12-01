@@ -4,16 +4,13 @@ Barbershop queue, booking and membership system. One fictional brand, three bran
 
 ## Read first
 
-- `docs/brief.md` — what and why. Decisions there are final unless Nopal changes them. **Log every change Nopal makes in its change log.**
+- `docs/brief.md` — what and why: the product and the rules agreed for it.
 - `docs/design.md` — how we build it: stack, data model, rules, build phases, design language.
-- These are mirrored from the project's shared files (`consigliere-brief.md`, `consigliere-design.md`). Update both when you change one.
+- Keep both current when a change affects them. They describe the product; personal notes, setup walkthroughs and handoff notes do not belong in the repo.
 - Next.js 16 differs from older training data. Read `node_modules/next/dist/docs/` before using an API you are not sure of (see `AGENTS.md`).
 
-## Commits and authorship (strict)
+## Commits
 
-- Commits are authored and committed as **Naufal Fahrozi <147592190+NaufalFahrozi@users.noreply.github.com>** (GitHub `NaufalFahrozi`). Set it per repo: `git config user.name "Naufal Fahrozi"` and `git config user.email "147592190+NaufalFahrozi@users.noreply.github.com"`, plus `git config commit.gpgsign false` so no session signing key is attached (GitHub shows those commits as "Unverified").
-- Before merging, check the squash/merge message has no `Co-authored-by` line: GitHub counts trailer names as contributors. GitHub's sidebar contributor list is cached and can lag a rewrite by days.
-- **No AI attribution anywhere in the repo**: no `Co-Authored-By` trailers, no session links, no "Generated with …" lines in commits, PR titles or PR bodies.
 - Conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Small and often. Each build phase on its own branch with one PR into `main`.
 
 ## Stack (checked 2026-11-22; check npm before upgrading, never downgrade to something older)
@@ -60,14 +57,14 @@ All four of check, typecheck, test and build must pass before a push. CI runs th
   - Badges and highlights must be true: "Paling sepi" never goes on one of two equal queues (`quietest()` returns null on a tie).
   - Grid children default to `min-width: auto`, so a `<select>` with long options pushes the grid wider than its column. Use `grid-cols-1` and `min-w-0` on controls.
 
-## Design rules (Nopal hates anything that looks AI-generated)
+## Design rules (nothing that looks generated)
 
-- **Direction (v3, 2026-11-23): the neighbourhood barbershop of a mob film, in daylight.** Cream wall tiles, kraft-paper claim tickets, sign-painted lettering, a bottle-green pinstripe suit, the comb-C mark and a checkered floor. Light and warm everywhere; the gangster side shows in the lettering, the suit-green member card and a light wink in the copy ("Jadi orang dalam", "Keluarga kami"), never in a dark costume. Nopal rejected the dark/serif "tailor shop" look (dull, confusing) and then the cool-white v2 (too plain, generic); do not bring either back. See `/gaya` and `docs/design.md` §8.
+- **Direction (v3, 2026-11-23): the neighbourhood barbershop of a mob film, in daylight.** Cream wall tiles, kraft-paper claim tickets, sign-painted lettering, a bottle-green pinstripe suit, the comb-C mark and a checkered floor. Light and warm everywhere; the gangster side shows in the lettering, the suit-green member card and a light wink in the copy ("Jadi orang dalam", "Keluarga kami"), never in a dark costume. The dark/serif "tailor shop" look (dull, confusing) and the cool-white v2 (too plain, generic) were both rejected; do not bring either back. See `/gaya` and `docs/design.md` §8.
 - Use the tokens in `src/app/globals.css`: neutrals `bg` `surface` `sunk` `fg` `muted` `faint` `rule` `rule-strong`; `accent` (bottle green) with `accent-ink` `accent-soft`; `danger`/`danger-soft` (errors and destructive states only); meaning colours `blue`/`blue-soft` (selected, focus, links), `mint`/`mint-ink` (free chair, paid, done), `butter`/`butter-ink` (called, attention); `suit` (bottle green) with the `.pinstripe` class (member card, owner's money figure, tablet footer); `.floor` is the checkered tile band (the shop window's foot only). One light theme everywhere; `data-theme="display"` only lightens the tablet page. No raw hex in components.
 - **Bottle green (`accent`) is the one action colour**: the primary button, the ticket, money and the call action. One green button per screen at most. Non-money "next" actions use the espresso `dark` button. Blue, mint and butter only carry meaning, never decoration.
-- **Red is never brand or decoration (Nopal, 2026-11-27).** Users read red as danger, error or warning. Use `danger` only where UX calls for it: error text, `Notice tone="alert"`, `aria-invalid` borders, failed states, destructive confirmations. "Closed" is muted text, "called" is butter.
+- **Red is never brand or decoration (2026-11-27).** Users read red as danger, error or warning. Use `danger` only where UX calls for it: error text, `Notice tone="alert"`, `aria-invalid` borders, failed states, destructive confirmations. "Closed" is muted text, "called" is butter.
 - Components to reuse before writing new ones: `Button`/`ButtonLink` (`primary`, `dark`, `quiet`, `soft`), `Choice` (tappable card for radio/checkbox), `Notice` (`info`, `ok`, `warn`, `alert`), `Ticket`, `QrisPanel`, `Mark` + `Wordmark` (the logo), `LiveDot` (live status), `Avatar` (pass `level` for a barber: drawn portrait in the level's dress code, `brand.dressCode`), `Steps`, `Field`, `StaffShell` + `StaffTabs`, icons in `components/icons.tsx` (`Svg` wrapper).
-- **The logo is the comb C (Sisir C, Nopal's pick, 2026-11-27):** a C that is also a comb, suit green, next to the name in Alfa Slab. Use `Mark`/`Wordmark`; masters, avatar and app icons live in `brand/` (rules in `brand/README.md`). Never bring back the barber pole as a brand or status symbol: it belongs to every barbershop, not to Consigliere.
+- **The logo is the comb C (Sisir C, 2026-11-27):** a C that is also a comb, suit green, next to the name in Alfa Slab. Use `Mark`/`Wordmark`; masters, avatar and app icons live in `brand/` (rules in `brand/README.md`). Never bring back the barber pole as a brand or status symbol: it belongs to every barbershop, not to Consigliere.
 - **Banned:** dark page backgrounds, gradients, gold/brass, neon, glow, glassmorphism, drop shadows, pill buttons, emoji, stock illustrations, default shadcn look, lucide icon confetti, centred-hero-with-three-feature-cards layouts, uppercase tracked eyebrows, middle-dot meta strings, arrows appended to links.
 - **Barber levels wear a house dress code** (2026-11-28): Regular tobacco vest, Senior navy vest on light-blue shirt, Premium bottle-green vest, Executive black pinstripe jacket. Always print the level name next to it; colour alone never carries meaning. No photos of real people or actors.
 - Phone-first, vertical only: no carousels, no sideways swipe; details expand downward. Tap targets ≥ 48 px (44 px only for secondary inline links). Cards `rounded-2xl`, hero and member card `rounded-3xl`, controls `rounded-xl`.
@@ -75,7 +72,7 @@ All four of check, typecheck, test and build must pass before a push. CI runs th
 - **User friendly is a hard requirement.** One job per screen, little text, nothing overwhelming. Say it in fewer words; hide detail behind a tap (`<details>`) instead of printing it. If a screen feels full, cut before adding.
 - Research notes and sources: `docs/design-research.md`.
 - **Be proactive.** Research good current frontend, visual and UX practice yourself when it helps, without waiting to be asked. Fix anything that looks bad or sloppy as soon as you see it, in code or design. Record the lessons in `docs/design-research.md` or here.
-- UI work follows **unslop** (github.com/heydamir/unslop by Damir Sokolovsky, CC BY 4.0) as the design checklist, on top of the design skills (frontend-design, design-skills:design-elevation / design-critique / ux-writing, accessibility-audit). Review screenshots before shipping. Its rules that matter most here:
+- UI work follows **unslop** (github.com/heydamir/unslop by Damir Sokolovsky, CC BY 4.0) as the design checklist. Review screenshots before shipping. Its rules that matter most here:
   - Sentence-case labels, not UPPERCASE with wide tracking.
   - No italic for emphasis.
   - Spacing on a 4px grid.

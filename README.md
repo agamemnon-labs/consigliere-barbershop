@@ -89,7 +89,7 @@ Customers ask the same five questions all day: how much, how long is the line, w
 
 > **Try it:** open [t.me/ConsigliereBarberbot](https://t.me/ConsigliereBarberbot) and ask "antrean di Citra Niaga berapa?" or "haircut premium berapa?". It answers from the live demo shop.
 
-- **One brain, many channels.** Web, Telegram and WhatsApp call the same `ask()`. WhatsApp runs through [WAHA](https://waha.devlike.pro) on our own VPS: **a demo on an unofficial gateway**, since Meta's Cloud API needs business verification (the Cloud API path is built too, for a real shop). See [docs/whatsapp-waha.md](docs/whatsapp-waha.md).
+- **One brain, many channels.** Web, Telegram and WhatsApp call the same `ask()`. WhatsApp runs through [WAHA](https://waha.devlike.pro) on our own VPS: **a demo on an unofficial gateway**, since Meta's Cloud API needs business verification (the Cloud API path is built too, for a real shop). See [deploy/waha](deploy/waha/README.md).
 - **Polite on WhatsApp, so the number survives.** It only replies to people who wrote first, marks the message read, shows "typing…" for a human-length pause, and brakes on floods and busy hours. It never messages a stranger or broadcasts.
 - **Locked down.** WAHA listens only inside the VPS; Caddy lets through HTTPS calls to five endpoints and nothing else, with an API key on top. Webhooks are HMAC-SHA512 signed and checked before they are read; redelivered and stale messages are dropped. Firewall, key-only SSH, fail2ban and automatic security updates come from one setup script.
 - **Grounded, not trained.** Each answer gets a fresh snapshot of prices, branches, live queues and the week's rotation in the prompt. No fine-tuning, nothing to go stale.
@@ -237,14 +237,14 @@ pnpm e2e         # Playwright, after a build
 
 Optional integrations. Each one is off until its keys are set, and the app works without it.
 
-| Integration          | Variables                                                                                     | Notes                                                                                                                                  |
-| -------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Point the webhook at `<origin>/api/pembayaran/xendit`. Without keys, payments stay in demo mode.                                       |
-| AI answers           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (outside Vercel)                                            | `CHAT_MODEL` sets the model order, `CHAT_AI_DAILY_CAP` the daily limit (300). Without it, the rule brain answers.                      |
-| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token from @BotFather. After redeploying, press "Sambungkan Telegram" in Admin › Chat.                                                 |
-| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API with the templates `kode_pin` and `antrean_dekat` approved in Indonesian. Without it, messages are logged in Admin › Pesan.  |
-| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, optional `WAHA_ANSWER_ONLY` | Unofficial gateway on your own VPS: `deploy/waha/setup.sh` prints the values. Guide in [docs/whatsapp-waha.md](docs/whatsapp-waha.md). |
-| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Add from the Vercel Marketplace. Without a DSN the SDK never loads.                                                                    |
+| Integration          | Variables                                                                                     | Notes                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Point the webhook at `<origin>/api/pembayaran/xendit`. Without keys, payments stay in demo mode.                                      |
+| AI answers           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (outside Vercel)                                            | `CHAT_MODEL` sets the model order, `CHAT_AI_DAILY_CAP` the daily limit (300). Without it, the rule brain answers.                     |
+| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token from @BotFather. After redeploying, press "Sambungkan Telegram" in Admin › Chat.                                                |
+| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API with the templates `kode_pin` and `antrean_dekat` approved in Indonesian. Without it, messages are logged in Admin › Pesan. |
+| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, optional `WAHA_ANSWER_ONLY` | Unofficial gateway on your own VPS: `deploy/waha/setup.sh` prints the values. See [deploy/waha](deploy/waha/README.md).               |
+| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Add from the Vercel Marketplace. Without a DSN the SDK never loads.                                                                   |
 
 The cron in `vercel.json` resets the demo every night at 00.00 WITA. During opening hours a simulated shop day keeps it busy: fictional customers join the queues at all three branches and a bot cashier serves and bills them, catching up whenever a page with the queue is opened (`src/domain/demo-sim.ts`). It only moves its own customers, never a real ticket, and never sends messages. Set `DEMO_SIM=0` to turn it off.
 
@@ -253,7 +253,7 @@ The cron in `vercel.json` resets the demo every night at 00.00 WITA. During open
 - [Brief](docs/brief.md): who it's for, the rules agreed with the shop, and a change log of every decision
 - [Design doc](docs/design.md): stack, data model, domain rules, build phases and visual language
 - [Design research](docs/design-research.md): sources and lessons behind the redesigns and the brand character
-- [WhatsApp through WAHA](docs/whatsapp-waha.md): VPS setup, linking a number, swapping it, and the security around it
+- [WhatsApp through WAHA](deploy/waha/README.md): the demo gateway, its safeguards and setup
 - [Brand](brand/README.md): the Sisir C mark, logo files, colours and usage rules
 
 <br>

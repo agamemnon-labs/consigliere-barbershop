@@ -5,22 +5,49 @@ import { env } from "@/server/env";
 /*
  * Telegram channel. Telegram calls our webhook with each update; we answer the
  * message in the webhook's own response (a `sendMessage` method body), so a normal
- * reply needs no outbound call at all. Only private text messages are answered.
+ * reply needs no outbound call at all. Only private chats are answered. Receipts
+ * are the one thing sent on our own initiative (`sendTelegramMessage`).
  */
 
-export type TelegramMessage = { chatId: string; text: string };
+export type TelegramMessage =
+  | { kind: "text"; chatId: string; text: string }
+  /** "/start <payload>" from a deep link, or "/struk" (payload "struk"). */
+  | { kind: "start"; chatId: string; payload: string }
+  /** "/stop": no more receipts in this chat. */
+  | { kind: "stop"; chatId: string }
+  /** A shared contact. `own` is true only when it is the sender's own number. */
+  | { kind: "contact"; chatId: string; phone: string; own: boolean };
 
 /** The one message worth answering in an update, or null. Exported for tests. */
 export function readUpdate(update: unknown): TelegramMessage | null {
   if (!update || typeof update !== "object") return null;
   const message = (update as { message?: unknown }).message;
   if (!message || typeof message !== "object") return null;
-  const m = message as { text?: unknown; chat?: { id?: unknown; type?: unknown } };
-  if (typeof m.text !== "string" || !m.chat || m.chat.type !== "private") return null;
+  const m = message as {
+    text?: unknown;
+    chat?: { id?: unknown; type?: unknown };
+    from?: { id?: unknown };
+    contact?: { phone_number?: unknown; user_id?: unknown };
+  };
+  if (m.chat?.type !== "private") return null;
   if (typeof m.chat.id !== "number" && typeof m.chat.id !== "string") return null;
-  // "/start" is what Telegram sends when someone opens the bot for the first time.
-  const text = m.text.startsWith("/start") ? "halo" : m.text;
-  return { chatId: String(m.chat.id), text };
+  const chatId = String(m.chat.id);
+
+  if (m.contact && typeof m.contact.phone_number === "string") {
+    const own = m.contact.user_id !== undefined && m.contact.user_id === m.from?.id;
+    return { kind: "contact", chatId, phone: m.contact.phone_number, own };
+  }
+  if (typeof m.text !== "string") return null;
+  const command = /^\/(\w+)(?:@\w+)?(?:\s+(\S+))?/.exec(m.text.trim());
+  if (command?.[1] === "start") {
+    // A bare "/start" is someone opening the bot for the first time: greet them.
+    return command[2]
+      ? { kind: "start", chatId, payload: command[2] }
+      : { kind: "text", chatId, text: "halo" };
+  }
+  if (command?.[1] === "struk") return { kind: "start", chatId, payload: "struk" };
+  if (command?.[1] === "stop") return { kind: "stop", chatId };
+  return { kind: "text", chatId, text: m.text };
 }
 
 /** Constant-time check of the X-Telegram-Bot-Api-Secret-Token header. */
@@ -32,8 +59,31 @@ export function secretMatches(header: string | null, expected: string): boolean 
 }
 
 /** The webhook response body that makes Telegram send our reply. */
-export function replyBody(chatId: string, text: string) {
-  return { method: "sendMessage", chat_id: chatId, text, link_preview_options: { is_disabled: true } };
+export function replyBody(chatId: string, text: string, markup?: ReplyMarkup) {
+  return {
+    method: "sendMessage",
+    chat_id: chatId,
+    text,
+    link_preview_options: { is_disabled: true },
+    ...(markup ? { reply_markup: markup } : {}),
+  };
+}
+
+export type ReplyMarkup =
+  | {
+      keyboard: { text: string; request_contact?: boolean }[][];
+      one_time_keyboard?: boolean;
+      resize_keyboard?: boolean;
+    }
+  | { remove_keyboard: true };
+
+/** A one-button keyboard that shares the sender's own phone number. */
+export function shareContactKeyboard(label: string): ReplyMarkup {
+  return {
+    keyboard: [[{ text: label, request_contact: true }]],
+    one_time_keyboard: true,
+    resize_keyboard: true,
+  };
 }
 
 export function telegramConfigured(): boolean {
@@ -75,6 +125,17 @@ export async function connectWebhook(origin: string, fetchImpl?: typeof fetch): 
     fetchImpl,
   );
   return url;
+}
+
+/** Sends one message outside a webhook reply (a receipt). Returns Telegram's message id. */
+export async function sendTelegramMessage(
+  chatId: string,
+  text: string,
+  fetchImpl?: typeof fetch,
+): Promise<string> {
+  const { method: _, ...body } = replyBody(chatId, text);
+  const sent = await call<{ message_id: number }>("sendMessage", body, fetchImpl);
+  return String(sent.message_id);
 }
 
 export type WebhookStatus = {

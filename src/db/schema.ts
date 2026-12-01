@@ -539,8 +539,8 @@ export const auditLog = pgTable(
 export const outboxStatus = pgEnum("outbox_status", ["pending", "sent", "failed", "logged", "skipped"]);
 
 /**
- * WhatsApp messages. Every message is written here first, then sent through the
- * WhatsApp Cloud API when it is configured, or only logged when it isn't.
+ * Outgoing messages (WhatsApp, Telegram). Every message is written here first, then sent through the
+ * channel's API when it is configured, or only logged when it isn't. `to` is a phone (62…) or a chat id.
  * `body` is the readable copy for the admin log (one-time codes masked);
  * `params` holds the template values until the message is handed off, then is cleared.
  */
@@ -549,7 +549,7 @@ export const outbox = pgTable(
   {
     id: id(),
     channel: text().notNull().default("whatsapp"),
-    /** "otp" (forgot PIN) or "queue_near" (2 people left). Null on rows from before kinds. */
+    /** "otp" (forgot PIN), "queue_near" (2 people left) or "receipt". Null on rows from before kinds. */
     kind: text(),
     to: text().notNull(),
     body: text().notNull(),
@@ -584,4 +584,32 @@ export const chatMessages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.channel, t.chatId, t.createdAt), index().on(t.createdAt)],
+).enableRLS();
+
+/**
+ * Chats that asked for receipts. A customer links a chat (Telegram today, WhatsApp
+ * later) either to one booking, from the ticket page's deep link, or to a phone
+ * number: a member's card link, or the customer sharing their own Telegram contact.
+ * After the cashier takes payment, every linked chat gets the receipt.
+ */
+export const chatLinks = pgTable(
+  "chat_links",
+  {
+    id: id(),
+    /** "telegram", later "whatsapp". */
+    channel: text().notNull(),
+    chatId: text().notNull(),
+    /** 62… Receipts for every visit paid by a customer with this number. */
+    phone: text(),
+    /** Receipts for this one booking's visit. */
+    bookingId: uuid().references(() => bookings.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex().on(t.channel, t.chatId, t.phone),
+    uniqueIndex().on(t.channel, t.chatId, t.bookingId),
+    index().on(t.phone),
+    index().on(t.bookingId),
+    check("chat_link_target", sql`(${t.phone} is null) <> (${t.bookingId} is null)`),
+  ],
 ).enableRLS();

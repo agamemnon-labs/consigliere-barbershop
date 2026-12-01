@@ -6,13 +6,16 @@ import { Mark } from "@/components/mark";
 import { Notice } from "@/components/notice";
 import { QrCode } from "@/components/qr-code";
 import { Screen } from "@/components/screen";
+import { TelegramReceiptLink } from "@/components/telegram-receipt";
 import { brand } from "@/config/brand";
 import { getDb } from "@/db";
 import { formatRupiah } from "@/domain/money";
 import { shortDate } from "@/domain/schedule";
 import { shopDate } from "@/domain/time";
 import { signOutMember } from "@/server/actions/membership";
+import { telegramConfigured } from "@/server/chat/telegram";
 import { memberCard } from "@/server/membership";
+import { telegramLink } from "@/server/receipts";
 import { requireMemberUserId } from "@/server/session";
 
 export const metadata: Metadata = { title: "Kartu member", robots: { index: false } };
@@ -24,7 +27,7 @@ export default function MemberCardPage() {
       {/* Holds the card's full height (card, figures, history, sign out) so the footer doesn't jump. */}
       <Suspense
         fallback={
-          <div aria-busy className="min-h-175">
+          <div aria-busy className="min-h-192">
             <div className="h-102 rounded-3xl bg-sunk" />
           </div>
         }
@@ -136,6 +139,10 @@ async function Card() {
           </ul>
         )}
       </details>
+
+      {telegramConfigured() ? (
+        <TelegramReceiptLink href={telegramLink({ kind: "member", id: card.id })} className="mt-4" />
+      ) : null}
 
       <form action={signOutMember} className="mt-6 flex justify-center">
         <button

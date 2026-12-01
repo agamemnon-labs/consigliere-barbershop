@@ -13,6 +13,7 @@ import { QrisPanel } from "@/components/qris-panel";
 import { RateVisit } from "@/components/rate-visit";
 import { RememberTicket } from "@/components/remember-ticket";
 import { Screen } from "@/components/screen";
+import { TelegramReceiptLink } from "@/components/telegram-receipt";
 import { Ticket as TicketCard } from "@/components/ticket";
 import { getDb } from "@/db";
 import { leaveHint } from "@/domain/booking";
@@ -21,7 +22,9 @@ import { shopClock, shopDate } from "@/domain/time";
 import { simulatePayment } from "@/server/actions/booking";
 import { rate } from "@/server/actions/rating";
 import { getTicket, type Ticket } from "@/server/booking";
+import { telegramConfigured } from "@/server/chat/telegram";
 import { paymentProvider } from "@/server/payments";
+import { telegramLink } from "@/server/receipts";
 
 export const metadata: Metadata = { title: "Tiket antrean", robots: { index: false } };
 
@@ -73,7 +76,12 @@ async function TicketView({ params }: { params: PageProps<"/tiket/[id]">["params
       {ticket.status === "pending" ? (
         <Pending ticket={ticket} demo={demo} />
       ) : place ? (
-        <InLine ticket={ticket} place={place} now={now} />
+        <InLine
+          ticket={ticket}
+          place={place}
+          now={now}
+          receiptLink={telegramConfigured() ? telegramLink({ kind: "booking", id: ticket.id }) : null}
+        />
       ) : ticket.status === "expired" ? (
         <Ended
           title="Waktu bayar habis"
@@ -129,7 +137,18 @@ function Pending({ ticket, demo }: { ticket: Ticket; demo: boolean }) {
 
 type Place = NonNullable<Ticket["place"]>;
 
-function InLine({ ticket, place, now }: { ticket: Ticket; place: Place; now: Date }) {
+function InLine({
+  ticket,
+  place,
+  now,
+  receiptLink,
+}: {
+  ticket: Ticket;
+  place: Place;
+  now: Date;
+  /** Telegram deep link for this visit's receipt, when the bot is set up. */
+  receiptLink: string | null;
+}) {
   const barber = ticket.barber ?? "barber";
   const hint = leaveHint(place.waitMin, now);
   const card = (around: string, label?: string) => (
@@ -164,6 +183,7 @@ function InLine({ ticket, place, now }: { ticket: Ticket; place: Place; now: Dat
             />
           </dl>
           <p className="mt-3 text-[0.9375rem] text-muted">Telat dipanggil? Kami tunggu 5 menit.</p>
+          {receiptLink ? <TelegramReceiptLink href={receiptLink} className="mt-5" /> : null}
         </section>
       );
     case "called":
@@ -187,6 +207,7 @@ function InLine({ ticket, place, now }: { ticket: Ticket; place: Place; now: Dat
           </Status>
           <h1 className="mt-2 text-[1.75rem]">Selamat menikmati</h1>
           {card(shopClock(now), "Mulai jam")}
+          {receiptLink ? <TelegramReceiptLink href={receiptLink} className="mt-5" /> : null}
         </section>
       );
     case "done":

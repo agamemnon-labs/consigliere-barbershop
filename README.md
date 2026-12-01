@@ -17,6 +17,8 @@
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="https://consigliere-barbershop.vercel.app/demo"><strong>Try every role</strong></a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://t.me/ConsigliereBarberbot"><strong>Chat on Telegram</strong></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="https://consigliere-barbershop.vercel.app/studi-kasus">Case study</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="https://consigliere-barbershop.vercel.app/gaya">Style sheet</a>
@@ -42,12 +44,12 @@ The problem is small and very real. On a busy evening people wait an hour on a b
 
 One app, four screens, each with one job.
 
-| Screen                                | Who                          | What they get                                                                                                                                                                          |
-| ------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phone** `/`                         | Customers, no account needed | Prices, barbers and live queues in plain view. Booking in four short steps, paid by QRIS. A live ticket that says when to leave home. A member card with points and a prepaid balance. |
-| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                             |
-| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                          |
-| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.      |
+| Screen                                | Who                          | What they get                                                                                                                                                                                                |
+| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phone** `/`                         | Customers, no account needed | Prices, barbers and live queues in plain view. Booking in four short steps, paid by QRIS. A live ticket that says when to leave home. A member card with points and a prepaid balance. Receipts on Telegram. |
+| **Cashier** `/kasir`                  | The person at the counter    | One column per barber on duty. Call, seat, late, done: one tap each. Walk-ins, payment at the chair, member balance with the member's PIN, 58 mm receipts.                                                   |
+| **Counter tablet** `/tablet/[branch]` | Everyone in the shop         | A big read-only board: the number being called, who's next at each chair, a QR to join from your own phone. Ticket numbers only, never names.                                                                |
+| **Back office** `/admin`              | The owner                    | Today across all branches, reports by branch, barber, service and payment method, commission and ratings, weekly barber rotation, prices, members, rules, messages and chat logs.                            |
 
 <details>
 <summary><strong>The customer side in more detail</strong></summary>
@@ -85,10 +87,13 @@ One app, four screens, each with one job.
 
 Customers ask the same five questions all day: how much, how long is the line, where is my barber today, how do I become a member, are you open. The assistant answers them on the web at [`/tanya`](https://consigliere-barbershop.vercel.app/tanya) and on Telegram as [@ConsigliereBarberbot](https://t.me/ConsigliereBarberbot), in casual Indonesian, from the shop's own live data.
 
+> **Try it:** open [t.me/ConsigliereBarberbot](https://t.me/ConsigliereBarberbot) and ask "antrean di Citra Niaga berapa?" or "haircut premium berapa?". It answers from the live demo shop.
+
 - **One brain, many channels.** Web and Telegram call the same `ask()`; WhatsApp is a thin adapter away, waiting on Meta's business verification.
 - **Grounded, not trained.** Each answer gets a fresh snapshot of prices, branches, live queues and the week's rotation in the prompt. No fine-tuning, nothing to go stale.
 - **AI first, rules underneath.** Claude Haiku 5.5 through Vercel AI Gateway, falling back to Gemini 2.5 Flash and other small models. If every model fails or the daily cap is reached, a rule-based brain answers from the same data, so the chat never goes dark.
 - **Guardrails.** It can't take a number, pay, cancel or change anything; it links to the page that can. It never asks for a PIN, OTP or card details, won't reveal its instructions or other customers' data, and has a per-chat and per-day limit.
+- **Receipts after the haircut.** Link a chat once (the button on the ticket or member card, or `/struk` and share your number), and when the cashier taps "Lunas" the bot sends the receipt: branch, barber, services, total, how it was paid, and for members the points earned and the new total. `/stop` ends it. Every receipt is logged in Admin › Pesan, and the same receipt facts are ready for a WhatsApp template.
 - **The owner sees it all** in Admin › Chat: channel status, one-tap Telegram setup and the latest conversations.
 
 ## Rules that make it trustworthy

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Pesan", robots: { index: false } };
 
 export default function OutboxPage() {
   return (
-    <AdminShell title="Pesan WhatsApp">
+    <AdminShell title="Pesan">
       <Suspense fallback={<div aria-busy className="mt-4 h-40 rounded-2xl bg-sunk" />}>
         <Messages />
       </Suspense>
@@ -33,7 +33,7 @@ async function Messages() {
   const rows = await outboxList(await getDb());
   const notice = whatsappConnected() ? null : (
     <Notice tone="info" title="WhatsApp belum tersambung">
-      Pesan hanya dicatat di sini
+      Pesan WhatsApp hanya dicatat di sini
     </Notice>
   );
   if (rows.length === 0)
@@ -53,13 +53,13 @@ async function Messages() {
             className="grid gap-1 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[12rem_1fr]"
           >
             <p className="num text-sm text-muted">
-              {phoneLabel(m.to)}
+              {m.channel === "telegram" ? `Telegram ${m.to}` : phoneLabel(m.to)}
               <br />
               {shortDate(shopDate(m.createdAt))}, {shopClock(m.createdAt)}
             </p>
             <div>
               {/* One-time codes stay hidden, even from admins (older rows still hold them). */}
-              <p>{m.body.replace(/\b\d{6}\b/g, "••••••")}</p>
+              <p className="whitespace-pre-line">{m.body.replace(/\b\d{6}\b/g, "••••••")}</p>
               <p className={`mt-1 text-sm font-medium ${STATUS[m.status].className}`}>
                 {STATUS[m.status].label}
                 {m.error ? <span className="font-normal text-muted">, {m.error}</span> : null}

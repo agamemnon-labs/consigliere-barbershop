@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up WAHA for Consigliere's WhatsApp chatbot on a fresh Ubuntu 24.04 VPS (Azure, DigitalOcean, any), locked down.
+# Sets up WAHA for Consigliere's WhatsApp chatbot on a fresh Ubuntu 24.04 VPS (Azure for Students B1s, or any), locked down.
 #
 #   curl -fsSL https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/<commit>/deploy/waha/setup.sh -o setup.sh
 #   (the exact line, with the pinned commit, is in docs/whatsapp-waha.md)

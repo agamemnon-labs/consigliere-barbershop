@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SITE_URL="${SITE_URL:-https://consigliere-barbershop.vercel.app}"
-RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/2b8ef0fb790fb2f27a57eb922cc7692805a6f6f6/deploy/waha"
+RAW="https://raw.githubusercontent.com/agamemnon-labs/consigliere-barbershop/de619e3914c3f0e73db2ffd791eaccc96d4f4446/deploy/waha"
 DIR=/opt/consigliere-waha
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }

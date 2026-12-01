@@ -41,6 +41,11 @@ export async function seed(db: AnyDb, options: SeedOptions) {
   const from = options.from ?? shopDate();
   const days = options.days ?? 14;
 
+  // Hash before the transaction: TRUNCATE holds exclusive locks (users and sessions included,
+  // through the cascade) until commit, so the transaction must not wait on slow scrypt work.
+  const passwordHash = await hashPassword(options.staffPassword);
+  const pinHash = options.memberPin ? await hashPassword(options.memberPin) : null;
+
   await db.transaction(async (tx) => {
     // chat_messages too: in the public demo anyone can read Admin → Chat, so real
     // people's chats with the bots are kept for one shop day at most.
@@ -139,7 +144,6 @@ export async function seed(db: AnyDb, options: SeedOptions) {
     await tx.insert(s.topupPackages).values([...topupSeed]);
     await tx.insert(s.settings).values(Object.entries(settingsSeed).map(([key, value]) => ({ key, value })));
 
-    const passwordHash = await hashPassword(options.staffPassword);
     for (const staff of staffSeed) {
       const [user] = await tx
         .insert(s.users)
@@ -160,8 +164,7 @@ export async function seed(db: AnyDb, options: SeedOptions) {
       });
     }
 
-    if (options.memberPin) {
-      const pinHash = await hashPassword(options.memberPin);
+    if (pinHash) {
       const packages = (await tx.select().from(s.topupPackages)).sort((a, b) => a.pay - b.pay);
       for (const [i, m] of memberSeed.entries()) {
         const dob = m.birthdayNow ? `${m.dob.slice(0, 4)}${from.slice(4, 7)}-${m.dob.slice(8)}` : m.dob;

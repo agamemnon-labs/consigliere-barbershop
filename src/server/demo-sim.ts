@@ -1,6 +1,6 @@
 import "server-only";
 import { captureException } from "@sentry/nextjs";
-import { and, eq, isNotNull, ne } from "drizzle-orm";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { type Database, isDemoDatabase, schema as s } from "@/db";
 import { type SimBranch, type SimEntry, type SimState, simulate } from "@/domain/demo-sim";
 import { onDuty } from "@/domain/schedule";
@@ -57,6 +57,10 @@ export async function keepDemoAlive(db: Database, now = new Date()): Promise<voi
 export async function advanceDemo(db: Database, now: Date) {
   const date = shopDate(now);
   return db.transaction(async (tx) => {
+    // Never hold up the cashier or the nightly reset: give up quickly on a busy lock and
+    // keep the whole run short. The next page view simply tries again.
+    await tx.execute(sql`set local lock_timeout = '2s'`);
+    await tx.execute(sql`set local statement_timeout = '8s'`);
     await tx
       .insert(s.settings)
       .values({ key: KEY, value: { date: "", at: "", arrived: {} } })

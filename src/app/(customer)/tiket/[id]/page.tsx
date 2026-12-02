@@ -178,7 +178,7 @@ function InLine({
       return (
         <section className="step-in">
           <Status tone="mint" icon={<CheckIcon size={14} strokeWidth={2.5} />}>
-            Lunas, nomormu sudah masuk
+            {ticket.paidWithBalance ? "Lunas pakai saldo" : "Lunas"}, nomormu sudah masuk
           </Status>
           <h1 className="mt-2 text-[1.75rem]">Kamu di antrean, {ticket.name}</h1>
           {card(hint.turnAt)}
@@ -225,7 +225,11 @@ function InLine({
             Selesai
           </Status>
           <h1 className="mt-2 text-[1.75rem]">Terima kasih, {ticket.name}</h1>
-          <p className="mt-2 text-muted">Sampai ketemu lagi di {ticket.branch.name}.</p>
+          <p className="mt-2 text-muted">
+            {ticket.pointsEarned > 0
+              ? `+${ticket.pointsEarned} poin masuk ke kartu member. Sampai ketemu lagi di ${ticket.branch.name}.`
+              : `Sampai ketemu lagi di ${ticket.branch.name}.`}
+          </p>
           <RateVisit bookingId={ticket.id} barber={ticket.barber} given={ticket.rating} rate={rate} />
           <ButtonLink href="/kartu" variant="quiet" block className="mt-5">
             Lihat kartu member

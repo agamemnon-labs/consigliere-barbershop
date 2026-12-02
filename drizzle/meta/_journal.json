@@ -85,6 +85,13 @@
       "when": 1796112566003,
       "tag": "0011_whatsapp_waha",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796186080222,
+      "tag": "0012_member_points_balance",
+      "breakpoints": true
     }
   ]
 }

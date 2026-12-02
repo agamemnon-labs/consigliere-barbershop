@@ -145,7 +145,7 @@ export default function StyleSheet() {
       <Part title="Isian dan langkah">
         <Steps at={2} of={4} />
         <div className="mt-4 grid gap-4">
-          <Field label="Nama panggilan" name="contoh-nama" defaultValue="Bima" />
+          <Field label="Nama" name="contoh-nama" defaultValue="Bima" />
           <Field label="Nomor WhatsApp" name="contoh-hp" type="tel" error="Nomor ini belum lengkap" />
         </div>
       </Part>

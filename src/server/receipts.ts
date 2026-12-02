@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, gte, or } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { brand } from "@/config/brand";
 import { type Database, schema as s } from "@/db";
 import type { Method } from "@/domain/checkout";
@@ -202,8 +202,20 @@ export async function visitReceipt(
       )
     : 0;
 
+  // Points for the online part are written on their own row when the visit ends without a counter bill.
+  const onlineEarned =
+    memberId && booking
+      ? ledgerTotal(
+          await db
+            .select({ delta: s.pointLedger.delta })
+            .from(s.pointLedger)
+            .where(and(eq(s.pointLedger.bookingId, booking.id), isNull(s.pointLedger.transactionId))),
+        )
+      : 0;
+
   const at = counter?.tx.createdAt ?? entry.finishedAt ?? booking?.paidAt ?? new Date();
-  const online = booking?.amount ?? 0;
+  const prepaid = booking?.amount ?? 0;
+  const fromBalance = booking?.paidWithBalance ? prepaid : 0;
   const facts: ReceiptFacts = {
     brandName: brand.name,
     name: customer ? firstName(customer.name) : (entry.displayName ?? null),
@@ -216,15 +228,15 @@ export async function visitReceipt(
     ],
     discounts: counter?.tx.discounts ?? 0,
     pointsRedeemed: counter?.pointsRedeemed ?? 0,
-    total: online + (counter?.tx.total ?? 0),
+    total: prepaid + (counter?.tx.total ?? 0),
     paid: paidParts({
       method: (counter?.tx.method as Method | undefined) ?? null,
-      counterTotal: counter?.tx.total ?? 0,
+      counterTotal: (counter?.tx.total ?? 0) + fromBalance,
       creditUsed: counter?.creditUsed ?? 0,
-      balanceUsed: counter?.balanceUsed ?? 0,
-      online,
+      balanceUsed: (counter?.balanceUsed ?? 0) + fromBalance,
+      online: prepaid - fromBalance,
     }),
-    member: memberId ? { earned: counter?.pointsEarned ?? 0, points } : null,
+    member: memberId ? { earned: (counter?.pointsEarned ?? 0) + onlineEarned, points } : null,
     url: counter ? `${siteUrl}/struk/${counter.tx.id}` : `${siteUrl}/tiket/${booking?.id}`,
   };
   return {

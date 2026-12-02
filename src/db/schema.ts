@@ -349,6 +349,8 @@ export const bookings = pgTable(
     amount: integer().notNull(),
     status: bookingStatus().notNull().default("pending"),
     paymentId: text().unique(),
+    /** Paid from the member's prepaid balance instead of a QRIS charge (no paymentId). */
+    paidWithBalance: boolean().notNull().default(false),
     /** The QRIS payload to render while the booking waits for payment. */
     qrString: text(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
@@ -466,6 +468,8 @@ export const pointLedger = pgTable(
     delta: integer().notNull(),
     reason: text().notNull(),
     transactionId: uuid().references(() => transactions.id),
+    /** Points for a visit paid online, earned when the visit is finished. */
+    bookingId: uuid().references(() => bookings.id),
     createdAt: createdAt(),
   },
   (t) => [index().on(t.memberId)],

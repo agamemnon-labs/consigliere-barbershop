@@ -292,7 +292,7 @@ export function BookingFlow({
                   required
                   enterKeyHint="done"
                   defaultValue={state.values?.name}
-                  placeholder="Contoh: Rizky"
+                  placeholder="Contoh: Felix"
                   hint="Layar di toko cuma menampilkan nomor antrean"
                 />
               )}

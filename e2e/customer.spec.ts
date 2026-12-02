@@ -44,3 +44,9 @@ test("the style sheet shows the palette and the ticket", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Barbershop keluarga, di siang hari" })).toBeVisible();
   await expect(page.getByRole("figure", { name: /^Nomor antrean P 021/ })).toBeVisible();
 });
+
+test("the short WhatsApp link opens the web chat while WhatsApp is off", async ({ page }) => {
+  await page.goto("/wa");
+  await expect(page).toHaveURL(/\/tanya$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Tanya" })).toBeVisible();
+});

@@ -28,7 +28,7 @@ Built into the webhook (`src/app/api/whatsapp/route.ts`, `src/server/chat/whatsa
 ## Security
 
 - WAHA listens on 127.0.0.1 only. Caddy is the single entry point: HTTPS, and an allowlist of the
-  five API calls the app makes; everything else returns 404. Every call also needs a 64-character API key.
+  six API calls the app makes; everything else returns 404. Every call also needs a 64-character API key.
 - WAHA's dashboard and Swagger are off.
 - Webhooks from WAHA are signed with HMAC-SHA512 and rejected with 401 before the body is read.
   Duplicates and messages older than 10 minutes are dropped.

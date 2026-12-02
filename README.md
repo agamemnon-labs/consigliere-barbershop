@@ -43,7 +43,10 @@
 
 <br>
 
-<img align="right" width="300" src="docs/screenshots/antre.gif" alt="Mengambil nomor dari HP dalam 15 detik: pilih cabang, barber dan layanan, isi nomor WhatsApp, bayar QRIS, tiket langsung jalan">
+<table>
+  <tr>
+    <td width="320" valign="top"><img width="300" src="docs/screenshots/antre.gif" alt="Mengambil nomor dari HP dalam 15 detik: pilih cabang, barber dan layanan, isi nomor WhatsApp, bayar QRIS, tiket langsung jalan"></td>
+    <td valign="top">
 
 **Consigliere** adalah karya portofolio **Agamemnon**, dibangun dengan standar software yang besok pagi bisa langsung dipakai toko sungguhan. Mereknya fiktif, tetapi daftar harga, aturan antrean dan skema membernya diambil dari barbershop yang benar-benar beroperasi di Samarinda.
 
@@ -58,7 +61,9 @@ Masalahnya kecil tapi nyata. Di malam yang ramai, orang menunggu sejam di bangku
 
 Pelanggannya fiktif, uangnya pura-pura, dan semuanya direset tiap malam pukul 00.00 WITA. Di jam buka, kasir bot melayani pelanggan bot di ketiga cabang, jadi toko demo selalu terlihat hidup.
 
-<br clear="right">
+</td>
+  </tr>
+</table>
 
 <table>
   <tr>

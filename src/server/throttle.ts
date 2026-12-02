@@ -30,6 +30,8 @@ export const LIMITS = {
   pinResetCode: { max: 5, windowSec: 60 * 60 },
   /** Online bookings (each one makes a QRIS charge) per client. */
   booking: { max: 10, windowSec: 60 * 60 },
+  /** "Is this number a member?" checks on the booking form, per client. */
+  memberCheck: { max: 30, windowSec: 60 * 60 },
   /** Phone top-ups started per member. */
   topup: { max: 10, windowSec: 60 * 60 },
   /** Web chat messages per client, short and long window. */

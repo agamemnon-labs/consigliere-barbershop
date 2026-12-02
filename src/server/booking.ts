@@ -11,9 +11,12 @@ import {
   shortestWait,
   totals,
 } from "@/domain/booking";
+import { ledgerTotal } from "@/domain/membership";
+import { formatRupiah } from "@/domain/money";
 import { ticketLabel } from "@/domain/queue";
 import { shopDate, weekday } from "@/domain/time";
-import { enqueue, numberSetting } from "@/server/enqueue";
+import { enqueue, numberSetting, type Tx } from "@/server/enqueue";
+import { checkPin } from "@/server/membership";
 import { type PaymentEvent, type PaymentProvider, paymentProvider } from "@/server/payments";
 import { branchPrefix, getBranchQueue } from "@/server/queue";
 import { ratingFor } from "@/server/rating";
@@ -101,8 +104,12 @@ export type BookingInput = {
   /** A barber id, or "any" for the shortest wait. */
   barber: string;
   services: { serviceId: string; variantId?: string }[];
-  name: string;
+  /** Optional for a member: their card already has a name. */
+  name?: string;
   phone: string;
+  /** "balance" takes the amount from a member's prepaid balance, checked with their PIN. */
+  payWith?: "qris" | "balance";
+  pin?: string;
 };
 
 /**
@@ -148,14 +155,23 @@ export async function createBooking(
     : ({ ok: false, reason: "Cabang ini tidak buka hari ini." } as const);
   if (enforceHours && !open.ok) throw new BookingError(open.reason);
 
+  const member = await memberByPhone(db, input.phone);
+  const name = input.name?.trim() ?? "";
+  if (!member && !name) throw new BookingError("Nama wajib diisi.");
+  const withBalance = input.payWith === "balance";
+  if (withBalance) {
+    if (!member) throw new BookingError("Nomor ini belum terdaftar member. Bayar pakai QRIS, ya.");
+    // Before the transaction, so a wrong PIN still counts toward the lock.
+    await checkPin(db, member.id, input.pin ?? "", now);
+  }
+
   const pendingMin = await numberSetting(db, "pending_booking_minutes", 15);
   const expiresAt = new Date(now.getTime() + pendingMin * 60_000);
 
   const booking = await db.transaction(async (tx) => {
     const [existing] = await tx.select().from(s.customers).where(eq(s.customers.phone, input.phone));
     const customer =
-      existing ??
-      (await tx.insert(s.customers).values({ name: input.name, phone: input.phone }).returning())[0];
+      existing ?? (await tx.insert(s.customers).values({ name, phone: input.phone }).returning())[0];
     if (!customer) throw new Error("Customer was not saved");
 
     const [open] = await tx
@@ -168,6 +184,9 @@ export async function createBooking(
           gte(s.bookings.expiresAt, now),
         ),
       );
+    if (open && withBalance) {
+      throw new BookingError("Masih ada pesanan QRIS yang menunggu dibayar. Selesaikan dulu, ya.");
+    }
     if (open) return { id: open.id, reused: true };
 
     const dayStart = new Date(`${shopDate(now)}T00:00:00+08:00`);
@@ -177,6 +196,44 @@ export async function createBooking(
       .where(and(eq(s.bookings.customerId, customer.id), gte(s.bookings.createdAt, dayStart)));
     if (n >= MAX_BOOKINGS_PER_PHONE_PER_DAY) {
       throw new BookingError("Nomor ini sudah terlalu sering memesan hari ini. Hubungi kasir, ya.");
+    }
+
+    if (withBalance && member) {
+      // Lock the card so two bookings at once can't spend the same balance.
+      await tx.select({ id: s.members.id }).from(s.members).where(eq(s.members.id, member.id)).for("update");
+      const balance = ledgerTotal(
+        await tx
+          .select({ delta: s.balanceLedger.delta })
+          .from(s.balanceLedger)
+          .where(eq(s.balanceLedger.memberId, member.id)),
+      );
+      if (balance < amount) {
+        throw new BookingError(`Saldo kurang, tinggal ${formatRupiah(balance)}. Bayar pakai QRIS, ya.`);
+      }
+      const [row] = await tx
+        .insert(s.bookings)
+        .values({
+          customerId: customer.id,
+          branchId: options.branch.id,
+          barberId: barber.id,
+          services: items,
+          amount,
+          status: "paid",
+          paidWithBalance: true,
+          paidAt: now,
+          expiresAt: now,
+        })
+        .returning();
+      if (!row) throw new Error("Booking was not saved");
+      await tx.insert(s.balanceLedger).values({
+        memberId: member.id,
+        delta: -amount,
+        reason: "spend",
+        ref: `booking:${row.id}`,
+        createdAt: now,
+      });
+      await placeInLine(tx, row, customer, now);
+      return { id: row.id, reused: true };
     }
 
     const [row] = await tx
@@ -193,6 +250,7 @@ export async function createBooking(
     if (!row) throw new Error("Booking was not saved");
     return { id: row.id, reused: false };
   });
+  // A reused pending booking already has its QRIS; a balance booking needs none.
   if (booking.reused) return booking.id;
 
   const charge = await payments.createQris({
@@ -251,22 +309,43 @@ export async function settlePayment(db: Database, event: PaymentEvent, now: Date
       return "credited";
     }
 
-    await enqueue(tx, {
-      branchId: booking.branchId,
-      barberId: booking.barberId,
-      date: shopDate(now),
-      source: "online",
-      displayName: customer ? firstName(customer.name) : null,
-      estimatedMin: Math.min(
-        booking.services.reduce((sum, i) => sum + i.durationMin, 0),
-        32_767,
-      ),
-      customerId: booking.customerId,
-      bookingId: booking.id,
-    });
+    await placeInLine(tx, booking, customer, now);
     await tx.update(s.bookings).set({ status: "paid", paidAt: now }).where(eq(s.bookings.id, booking.id));
     return "queued";
   });
+}
+
+/** A paid booking takes its place at the back of its barber's line today. */
+async function placeInLine(
+  tx: Tx,
+  booking: typeof s.bookings.$inferSelect,
+  customer: typeof s.customers.$inferSelect | undefined,
+  now: Date,
+) {
+  if (!booking.barberId) throw new Error("Booking has no barber");
+  await enqueue(tx, {
+    branchId: booking.branchId,
+    barberId: booking.barberId,
+    date: shopDate(now),
+    source: "online",
+    displayName: customer ? firstName(customer.name) : null,
+    estimatedMin: Math.min(
+      booking.services.reduce((sum, i) => sum + i.durationMin, 0),
+      32_767,
+    ),
+    customerId: booking.customerId,
+    bookingId: booking.id,
+  });
+}
+
+/** The active member who owns a WhatsApp number, if any. */
+export async function memberByPhone(db: Database | Tx, phone: string) {
+  const [row] = await db
+    .select({ id: s.members.id, name: s.customers.name })
+    .from(s.members)
+    .innerJoin(s.customers, eq(s.members.customerId, s.customers.id))
+    .where(and(eq(s.customers.phone, phone), eq(s.members.status, "active")));
+  return row ?? null;
 }
 
 /**
@@ -364,11 +443,18 @@ export async function getTicket(db: Database, bookingId: string, now: Date) {
     };
     if (place.status === "done") rating = await ratingFor(db, entry.id);
   }
+  const earned = await db
+    .select({ delta: s.pointLedger.delta })
+    .from(s.pointLedger)
+    .where(and(eq(s.pointLedger.bookingId, booking.id), eq(s.pointLedger.reason, "earn")));
 
   return {
     id: booking.id,
     status: booking.status,
     amount: booking.amount,
+    paidWithBalance: booking.paidWithBalance,
+    /** Points a member got for this visit, once it is done. */
+    pointsEarned: ledgerTotal(earned),
     services: booking.services,
     qrString: booking.qrString,
     expiresAt: booking.expiresAt,

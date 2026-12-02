@@ -17,8 +17,8 @@ test("after the cut the customer rates the barber with one tap", async ({ browse
   await phone.locator("label", { hasText: barber }).first().click();
   await phone.getByRole("button", { name: "Lanjut" }).click();
   await phone.getByRole("button", { name: "Lanjut" }).click();
-  await phone.getByLabel("Nama panggilan").fill(name);
   await phone.getByLabel("Nomor WhatsApp").fill(`0812 6000 ${String(Date.now() % 10_000).padStart(4, "0")}`);
+  await phone.getByLabel("Nama", { exact: true }).fill(name);
   await phone.getByRole("button", { name: /^Bayar .+ pakai QRIS$/ }).click();
   await phone.getByRole("button", { name: "Simulasikan pembayaran" }).click();
   await expect(phone.getByRole("heading", { name: `Kamu di antrean, ${name}` })).toBeVisible();

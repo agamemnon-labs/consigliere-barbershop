@@ -12,7 +12,7 @@ import { Notice } from "@/components/notice";
 import { Steps } from "@/components/steps";
 import { type LineItem, priceItem, shortestWait, totals } from "@/domain/booking";
 import { formatRupiah, formatShort } from "@/domain/money";
-import { type BookState, book } from "@/server/actions/booking";
+import { type BookState, book, isMemberPhone } from "@/server/actions/booking";
 import type { BookingOptions } from "@/server/booking";
 
 type Options = NonNullable<BookingOptions>;
@@ -25,16 +25,25 @@ const EXTRAS: { key: string; label: string }[] = [
 ];
 
 /** Steps 2 to 4 of taking a number, one job per screen. The branch was step 1. */
+/** The signed-in member, so the last step can skip what their card already says. */
+export type SignedInMember = { name: string; phone: string; balance: number };
+
 export function BookingFlow({
   options,
   demo,
   demoHours,
+  member,
 }: {
   options: Options;
   demo: boolean;
   demoHours: boolean;
+  member: SignedInMember | null;
 }) {
   const [state, action, pending] = useActionState<BookState, FormData>(book, {});
+  const [phone, setPhone] = useState(member?.phone ?? "");
+  // null while we don't know yet; a member skips the name and may pay from balance.
+  const [isMember, setIsMember] = useState<boolean | null>(member ? true : null);
+  const [pay, setPay] = useState<"qris" | "balance">("qris");
   const [step, setStep] = useState<2 | 3 | 4>(2);
   const fastest = shortestWait(options.barbers);
   const [barberId, setBarberId] = useState<string>("any");
@@ -56,6 +65,33 @@ export function BookingFlow({
     items.push(priceItem(svc, barber?.haircutPrice ?? 0, variantId));
   }
   const { amount, durationMin } = totals(items);
+  const ownNumber = member !== null && digits(phone) === digits(member.phone);
+  const balanceShort = ownNumber && member ? member.balance < amount : false;
+  const withBalance = isMember === true && pay === "balance" && !balanceShort;
+
+  // Asks whether the typed number is a member's, once it looks like a whole number.
+  useEffect(() => {
+    if (ownNumber) {
+      setIsMember(true);
+      return;
+    }
+    setIsMember(null);
+    if (digits(phone).length < 10) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      const yes = await isMemberPhone(phone);
+      if (live) setIsMember(yes);
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [phone, ownNumber]);
+
+  // A signed-in member with enough balance starts on "Saldo"; everyone else on QRIS.
+  useEffect(() => {
+    setPay(ownNumber && member && member.balance >= amount ? "balance" : "qris");
+  }, [ownNumber, member, amount]);
 
   function go(next: 2 | 3 | 4) {
     setStep(next);
@@ -225,20 +261,11 @@ export function BookingFlow({
             <p className="mt-4 text-sm text-faint">Coloring dibayar di kasir, harganya tergantung rambut</p>
           </div>
 
-          {/* Step 4: name, number, pay */}
+          {/* Step 4: number, name (non-members only), pay */}
           <div hidden={step !== 4} className="step-in mt-6">
-            <h1 className="text-[2rem] leading-tight">Atas nama siapa?</h1>
-            <p className="mt-2 text-muted">Layar di toko cuma menampilkan nomor, bukan nama</p>
+            <h1 className="text-[2rem] leading-tight">Nomor WhatsApp kamu?</h1>
+            <p className="mt-2 text-muted">Kami kabari kalau giliranmu sudah dekat</p>
             <div className="mt-5 grid gap-5">
-              <Field
-                label="Nama panggilan"
-                name="name"
-                autoComplete="given-name"
-                maxLength={60}
-                required
-                enterKeyHint="next"
-                defaultValue={state.values?.name}
-              />
               <Field
                 label="Nomor WhatsApp"
                 name="phone"
@@ -246,10 +273,69 @@ export function BookingFlow({
                 inputMode="tel"
                 autoComplete="tel"
                 required
-                enterKeyHint="done"
-                defaultValue={state.values?.phone}
-                hint="Kami kabari kalau giliranmu sudah dekat"
+                enterKeyHint="next"
+                value={phone}
+                onChange={(e) => setPhone(e.currentTarget.value)}
               />
+              {isMember ? (
+                <Notice tone="ok" title={ownNumber && member ? `Halo, ${member.name}` : "Nomor ini member"}>
+                  {ownNumber && member
+                    ? `Saldo kamu ${formatRupiah(member.balance)}${balanceShort ? ", belum cukup untuk ini" : ""}`
+                    : "Nama ikut kartu member, tidak perlu diisi"}
+                </Notice>
+              ) : (
+                <Field
+                  label="Nama"
+                  name="name"
+                  autoComplete="name"
+                  maxLength={60}
+                  required
+                  enterKeyHint="done"
+                  defaultValue={state.values?.name}
+                  placeholder="Contoh: Rizky"
+                  hint="Layar di toko cuma menampilkan nomor antrean"
+                />
+              )}
+              <input type="hidden" name="pay" value={withBalance ? "balance" : "qris"} />
+              {isMember && !balanceShort ? (
+                <fieldset className="grid gap-2.5">
+                  <legend className="mb-2 text-[0.9375rem] font-medium">Bayar pakai</legend>
+                  <Choice
+                    type="radio"
+                    name="pay-choice"
+                    value="balance"
+                    checked={pay === "balance"}
+                    onChange={() => setPay("balance")}
+                    title="Saldo member"
+                    detail="Pakai PIN kartu member"
+                    aside={ownNumber && member ? formatShort(member.balance) : ""}
+                  />
+                  <Choice
+                    type="radio"
+                    name="pay-choice"
+                    value="qris"
+                    checked={pay === "qris"}
+                    onChange={() => setPay("qris")}
+                    title="QRIS"
+                    detail="E-wallet atau m-banking"
+                    aside=""
+                  />
+                </fieldset>
+              ) : null}
+              {withBalance ? (
+                <Field
+                  label="PIN kartu member"
+                  name="pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  className="max-w-48"
+                  hint="6 angka yang kamu pakai untuk masuk"
+                />
+              ) : null}
             </div>
 
             <section className="mt-6 rounded-2xl bg-surface p-4" aria-label="Ringkasan">
@@ -277,7 +363,9 @@ export function BookingFlow({
               </ul>
             </section>
             <p className="mt-3 text-sm text-faint">
-              Bayar dalam 15 menit lewat QRIS{demo ? ", pakai uang demo" : ""}. Nomormu langsung masuk antrean
+              {withBalance
+                ? "Saldo langsung terpotong dan nomormu masuk antrean. Poin masuk setelah selesai cukur"
+                : `Bayar dalam 15 menit lewat QRIS${demo ? ", pakai uang demo" : ""}. Nomormu langsung masuk antrean`}
             </p>
             {state.error ? (
               <Notice title="Belum bisa lanjut" tone="alert" className="mt-4">
@@ -314,7 +402,11 @@ export function BookingFlow({
                   className={`${buttonClass("primary")} flex-1`}
                   disabled={pending || items.length === 0}
                 >
-                  {pending ? "Menyiapkan QRIS…" : `Bayar ${formatShort(amount)} pakai QRIS`}
+                  {pending
+                    ? withBalance
+                      ? "Memproses…"
+                      : "Menyiapkan QRIS…"
+                    : `Bayar ${formatShort(amount)} pakai ${withBalance ? "saldo" : "QRIS"}`}
                 </button>
               )}
             </div>
@@ -378,4 +470,8 @@ function ServiceChoice({
       ) : null}
     </div>
   );
+}
+
+function digits(phone: string): string {
+  return phone.replace(/\D/g, "").replace(/^62/, "0");
 }

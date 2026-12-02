@@ -14,6 +14,7 @@ import {
   MemberError,
   memberNoFor,
   pinProblem,
+  pointsEarned,
   topupRows,
 } from "@/domain/membership";
 import { OTP_MINUTES, otpBody } from "@/domain/notify";
@@ -372,4 +373,58 @@ export async function memberDesk(db: Database) {
     db.select().from(s.topupPackages).where(eq(s.topupPackages.isActive, true)),
   ]);
   return { fee, packages: packages.sort((a, b) => a.pay - b.pay) };
+}
+
+/** The active member behind a customer record, if that customer is one. */
+export async function activeMemberOf(db: Database | Tx, customerId: string | null) {
+  if (!customerId) return null;
+  const [member] = await db
+    .select({ id: s.members.id })
+    .from(s.members)
+    .where(and(eq(s.members.customerId, customerId), eq(s.members.status, "active")));
+  return member ?? null;
+}
+
+/**
+ * What an online-paid booking still owes in points: its amount while it is paid
+ * and has no points yet, else 0. Points come when the visit ends, so a cancelled
+ * or missed booking never earns any.
+ */
+export async function bookingPointsDue(tx: Tx, bookingId: string | null): Promise<number> {
+  if (!bookingId) return 0;
+  const [booking] = await tx
+    .select({ amount: s.bookings.amount, status: s.bookings.status })
+    .from(s.bookings)
+    .where(eq(s.bookings.id, bookingId));
+  if (booking?.status !== "paid") return 0;
+  const [given] = await tx
+    .select({ id: s.pointLedger.id })
+    .from(s.pointLedger)
+    .where(eq(s.pointLedger.bookingId, bookingId));
+  return given ? 0 : booking.amount;
+}
+
+/**
+ * "Selesai" on a visit paid online: a member earns points for what they paid.
+ * Safe to call twice; returns the points written.
+ */
+export async function earnForOnlineVisit(
+  tx: Tx,
+  entry: { bookingId: string | null; customerId: string | null },
+  now: Date,
+): Promise<number> {
+  const member = await activeMemberOf(tx, entry.customerId);
+  if (!member || !entry.bookingId) return 0;
+  const due = await bookingPointsDue(tx, entry.bookingId);
+  const earned = pointsEarned(due, await pointsRule(tx));
+  if (earned > 0) {
+    await tx.insert(s.pointLedger).values({
+      memberId: member.id,
+      delta: earned,
+      reason: "earn",
+      bookingId: entry.bookingId,
+      createdAt: now,
+    });
+  }
+  return earned;
 }

@@ -5,11 +5,25 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb, isDemoDatabase, schema as s } from "@/db";
 import { BookingError, normalizePhone } from "@/domain/booking";
-import { createBooking, settlePayment } from "@/server/booking";
+import { MemberError } from "@/domain/membership";
+import { createBooking, memberByPhone, settlePayment } from "@/server/booking";
 import { PaymentError, paymentProvider } from "@/server/payments";
 import { clientIp, hitAll, LIMITS, waitText } from "@/server/throttle";
 
 export type BookState = { error?: string; values?: { name: string; phone: string } };
+
+/**
+ * The booking form asks this as the number is typed: a member skips the name and
+ * may pay from balance. Says only yes or no, never whose number it is.
+ */
+export async function isMemberPhone(input: string): Promise<boolean> {
+  const phone = normalizePhone(input);
+  if (!phone) return false;
+  const db = await getDb();
+  const limit = await hitAll(db, [[`member-check-ip:${await clientIp()}`, LIMITS.memberCheck]]);
+  if (!limit.ok) return false;
+  return (await memberByPhone(db, phone)) !== null;
+}
 
 const input = z.object({
   branchSlug: z.string().min(1),
@@ -18,8 +32,11 @@ const input = z.object({
     .array(z.string())
     .min(1, "Pilih minimal satu layanan.")
     .max(6, "Paling banyak enam layanan sekali pesan."),
-  name: z.string().trim().min(1, "Nama wajib diisi.").max(60, "Nama terlalu panjang."),
+  // A member's card already has a name; the server asks for one only from non-members.
+  name: z.string().trim().max(60, "Nama terlalu panjang."),
   phone: z.string().trim().min(1, "Nomor WhatsApp wajib diisi."),
+  pay: z.enum(["qris", "balance"]).default("qris"),
+  pin: z.string().trim().max(6).optional(),
 });
 
 /** "Bayar dengan QRIS": prices, saves a pending booking, and opens its ticket page with the QR. */
@@ -29,8 +46,10 @@ export async function book(_prev: BookState, form: FormData): Promise<BookState>
     branchSlug: form.get("branch"),
     barber: form.get("barber"),
     services: form.getAll("service"),
-    name: form.get("name"),
+    name: form.get("name") ?? "",
     phone: form.get("phone"),
+    pay: form.get("pay") || undefined,
+    pin: form.get("pin") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values };
   const phone = normalizePhone(parsed.data.phone);
@@ -38,9 +57,19 @@ export async function book(_prev: BookState, form: FormData): Promise<BookState>
 
   // Each booking makes a payment charge: no flooding from one client.
   const db = await getDb();
-  const limit = await hitAll(db, [[`booking-ip:${await clientIp()}`, LIMITS.booking]]);
+  const ip = await clientIp();
+  const limit = await hitAll(db, [[`booking-ip:${ip}`, LIMITS.booking]]);
   if (!limit.ok)
     return { error: `Terlalu banyak pesanan dari perangkat ini. ${waitText(limit.retryAfterSec)}`, values };
+  if (parsed.data.pay === "balance") {
+    // PIN tries share the member sign-in caps, on top of the card's own five-try lock.
+    const pinLimit = await hitAll(db, [
+      [`member-pin:${phone}`, LIMITS.memberSignIn],
+      [`member-pin-ip:${ip}`, LIMITS.memberSignInIp],
+    ]);
+    if (!pinLimit.ok)
+      return { error: `Terlalu banyak coba PIN. ${waitText(pinLimit.retryAfterSec)}`, values };
+  }
 
   let id: string;
   try {
@@ -55,13 +84,16 @@ export async function book(_prev: BookState, form: FormData): Promise<BookState>
         }),
         name: parsed.data.name,
         phone,
+        payWith: parsed.data.pay,
+        ...(parsed.data.pin ? { pin: parsed.data.pin } : {}),
       },
       new Date(),
       paymentProvider(),
       { enforceHours: !isDemoDatabase() },
     );
   } catch (error) {
-    if (error instanceof BookingError) return { error: error.message, values };
+    if (error instanceof BookingError || error instanceof MemberError)
+      return { error: error.message, values };
     if (error instanceof PaymentError) {
       console.error(error);
       return { error: "Pembayaran sedang bermasalah. Coba lagi sebentar, ya.", values };

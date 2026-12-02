@@ -8,6 +8,7 @@ import { normalizePhone } from "@/domain/booking";
 import * as q from "@/domain/queue";
 import { shopDate } from "@/domain/time";
 import { enqueue, numberSetting, type Tx } from "@/server/enqueue";
+import { earnForOnlineVisit } from "@/server/membership";
 import { alertNearTurnsLater, sendReceiptLater } from "@/server/notify-after";
 import { paymentProvider } from "@/server/payments";
 import { type Release, releasePrepaid, sendRefund, type Unserved } from "@/server/release";
@@ -65,6 +66,8 @@ export async function queueAction(
           release = await releasePrepaid(tx, entry?.bookingId ?? null, why, now);
         }
       }
+      // A member's visit paid online earns its points once the haircut is done.
+      if (op === "finish") await earnForOnlineVisit(tx, target, now);
     });
     if (release.kind === "refund") release = await sendRefund(db, paymentProvider(), release.charge, now);
   } catch (error) {

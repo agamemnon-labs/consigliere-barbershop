@@ -6,14 +6,18 @@ import { Notice } from "@/components/notice";
 import { Screen } from "@/components/screen";
 import { Steps } from "@/components/steps";
 import { getDb, isDemoDatabase } from "@/db";
+import { phoneLabel } from "@/domain/booking";
 import { bookingOptions } from "@/server/booking";
 import { getBranches } from "@/server/catalog";
+import { memberCard } from "@/server/membership";
 import { paymentProvider } from "@/server/payments";
+import { getMemberUserId } from "@/server/session";
 import { BookingFlow } from "./booking-form";
 
 export const metadata: Metadata = {
   title: "Ambil nomor antrean",
-  description: "Pilih cabang, barber dan layanan, bayar dengan QRIS, lalu datang saat giliranmu.",
+  description:
+    "Pilih cabang, barber dan layanan, bayar dengan QRIS atau saldo member, lalu datang saat giliranmu.",
 };
 
 /** Online queue in four steps: branch, barber, services, name and pay. */
@@ -66,5 +70,24 @@ async function Step({ searchParams }: { searchParams: PageProps<"/antre">["searc
     );
   }
 
-  return <BookingFlow options={options} demo={paymentProvider().testMode} demoHours={!options.online.ok} />;
+  // A signed-in member gets their number filled in and their balance shown.
+  const userId = await getMemberUserId();
+  const card = userId ? await memberCard(await getDb(), userId, new Date()) : null;
+  const member =
+    card?.status === "active"
+      ? {
+          name: card.name.trim().split(/\s+/)[0] ?? card.name,
+          phone: phoneLabel(card.phone),
+          balance: card.balance,
+        }
+      : null;
+
+  return (
+    <BookingFlow
+      options={options}
+      demo={paymentProvider().testMode}
+      demoHours={!options.online.ok}
+      member={member}
+    />
+  );
 }

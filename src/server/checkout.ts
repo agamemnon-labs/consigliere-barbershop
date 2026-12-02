@@ -7,7 +7,14 @@ import { applyBirthday, applyVoucher, pointsEarned, redeemableUnits } from "@/do
 import * as q from "@/domain/queue";
 import { addDays } from "@/domain/time";
 import type { Tx } from "@/server/enqueue";
-import { birthdayRule, checkPin, findMemberById, pointsRule } from "@/server/membership";
+import {
+  activeMemberOf,
+  birthdayRule,
+  bookingPointsDue,
+  checkPin,
+  findMemberById,
+  pointsRule,
+} from "@/server/membership";
 
 export type PayInput = {
   entryId: string;
@@ -91,11 +98,19 @@ export async function payAndFinish(
       const [customer] = await tx.select().from(s.customers).where(eq(s.customers.phone, phone));
       customerId ??= customer?.id ?? null;
     }
+    // A member who gave their number (walk-in or online) earns points even when
+    // the cashier skipped "Cek": the visit is already tied to them.
+    if (!member) {
+      const known = await activeMemberOf(tx, customerId);
+      if (known) member = await findMemberById(tx, known.id, now);
+    }
     const totals = bill(items, input.edc, {
       credit: Math.min(input.useCredit ?? 0, available),
-      balance: member ? Math.min(input.member?.balance ?? 0, member.balance) : 0,
+      balance: member && input.member ? Math.min(input.member.balance ?? 0, member.balance) : 0,
     });
-    earned = member ? pointsEarned(totals.total, rule) : 0;
+    // A visit paid online and topped up at the counter earns on both parts together.
+    const prepaid = member ? await bookingPointsDue(tx, entry.bookingId) : 0;
+    earned = member ? pointsEarned(totals.total + prepaid, rule) : 0;
 
     const [row] = await tx
       .insert(s.transactions)
@@ -149,6 +164,7 @@ export async function payAndFinish(
         delta: earned,
         reason: "earn",
         transactionId: row.id,
+        bookingId: prepaid > 0 ? entry.bookingId : null,
         createdAt: now,
       });
     }
@@ -300,7 +316,7 @@ export async function takingsBetween(
       ),
     );
   const online = await db
-    .select({ amount: s.bookings.amount })
+    .select({ amount: s.bookings.amount, paidWithBalance: s.bookings.paidWithBalance })
     .from(s.bookings)
     .where(
       and(
@@ -335,8 +351,11 @@ export async function takingsBetween(
     const edc = t.total - balance - credit;
     if (edc > 0) byMethod[t.method] = (byMethod[t.method] ?? 0) + edc;
   }
-  if (online.length)
-    byMethod.online_qris = (byMethod.online_qris ?? 0) + online.reduce((sum, b) => sum + b.amount, 0);
+  // A booking paid from member balance is prepaid money, like balance at the counter.
+  const qris = online.filter((b) => !b.paidWithBalance);
+  for (const b of online) if (b.paidWithBalance) prepaid.balance += b.amount;
+  if (qris.length)
+    byMethod.online_qris = (byMethod.online_qris ?? 0) + qris.reduce((sum, b) => sum + b.amount, 0);
   const total = Object.values(byMethod).reduce((sum: number, v) => sum + (v ?? 0), 0);
   return { count: counter.length + online.length, total, byMethod, prepaid };
 }

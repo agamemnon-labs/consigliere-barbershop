@@ -90,7 +90,7 @@ bookings(id, customer_id, branch_id, barber_id, services, amount, status[pending
 credit_ledger(phone, delta, reason[cancel|no_show|spend|expire|manual], booking_id, expires_at, created_at)  -- 30-day credit tied to WhatsApp number
 transactions(id, branch_id, barber_id, customer_id, member_id, items, subtotal, discounts, total,
              method[edc_card|edc_qris|online_qris|balance|credit|mixed], cashier_id, created_at)
-point_ledger(member_id, delta, reason, transaction_id, created_at)
+point_ledger(member_id, delta, reason, transaction_id, booking_id, created_at)
 balance_ledger(member_id, delta, reason[topup|bonus|spend|refund|adjust], ref, created_at)
 topup_packages(id, pay, get, is_active)                 -- 300K→330K, 500K→575K
 settings(key, value)                                     -- birthday discount scope, grace minutes, TV strip, etc.
@@ -143,6 +143,8 @@ Balances and points are **ledgers** (sum of rows), never a single mutable number
 - Points: `floor(total_paid / 50_000)` per transaction. Redeem 10 points = 50K off.
 - Birthday month: 50% off **haircut only** (default, matches the real shop); scope is still an admin setting. Does not stack with point redemption in the same transaction (simplest rule; admin can change).
 - Points are earned on the amount actually paid after discounts, excluding top-ups.
+- A visit belongs to a member whenever its WhatsApp number is a member's: the counter bill earns points even if the cashier never scanned the card, and a visit paid online earns when it is finished ("Selesai"), never at payment, so a cancelled or missed booking earns nothing. One `point_ledger` row per visit (`booking_id` and/or `transaction_id`).
+- Online queue, last step: the WhatsApp number comes first. A member's number skips the name (the card's name is used) and may pay from balance with the card PIN (same 5-try lock and sign-in throttle); a signed-in member gets the number filled in and sees their balance. The form only learns yes/no for a number, never whose it is. A balance-paid booking (`bookings.paid_with_balance`, no QRIS charge) goes straight into the line; takings count it as balance spent, not new money, and a refund returns it to the balance.
 - Top-up: package from `topup_packages`; bonus written as a separate `bonus` ledger row so reports can split real cash from bonus.
 
 **Payment recording**

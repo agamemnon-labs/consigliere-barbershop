@@ -65,14 +65,14 @@ Pelanggannya fiktif, uangnya pura-pura, dan semuanya direset tiap malam pukul 00
   </tr>
 </table>
 
-<table>
+<table align="center">
   <tr>
-    <td align="center" width="16%"><h3>3</h3>cabang</td>
-    <td align="center" width="16%"><h3>4</h3>layar, 1 aplikasi</td>
-    <td align="center" width="16%"><h3>3</h3>kanal chat</td>
-    <td align="center" width="16%"><h3>364</h3>tes unit</td>
-    <td align="center" width="16%"><h3>31</h3>tes end-to-end</td>
-    <td align="center" width="16%"><h3>0</h3>temuan axe</td>
+    <td align="center"><h3>3</h3>cabang</td>
+    <td align="center"><h3>4</h3>layar</td>
+    <td align="center"><h3>3</h3>kanal chat</td>
+    <td align="center"><h3>364</h3>tes unit</td>
+    <td align="center"><h3>31</h3>tes e2e</td>
+    <td align="center"><h3>0</h3>temuan axe</td>
   </tr>
 </table>
 

@@ -239,7 +239,7 @@ flowchart TB
   cron --> next
   next <-->|"buat QR, webhook pembayaran"| xendit
   next <-->|"fakta toko masuk, jawaban keluar"| gateway
-  next -.->|"error, tanpa data pribadi"| sentry
+  next -.->|"error dan trace chatbot, tanpa data pribadi"| sentry
   next -->|"Drizzle lewat pooler"| pg
   rt -.->|"ping 'berubah', tanpa data pelanggan"| clients
 ```
@@ -334,14 +334,14 @@ Masuk di [`/masuk`](https://consigliere-barbershop.vercel.app/masuk) dengan nomo
 
 Integrasi opsional. Masing-masing mati sampai kuncinya diisi, dan aplikasi tetap jalan tanpanya.
 
-| Integrasi            | Variabel                                                                                      | Catatan                                                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Arahkan webhook ke `<origin>/api/pembayaran/xendit`. Tanpa kunci, pembayaran tetap mode demo.                                                           |
-| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` mengatur urutan model, `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                       |
-| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token dari @BotFather. Setelah redeploy, tekan "Sambungkan Telegram" di Admin › Chat.                                                                   |
-| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API dengan template `kode_pin` dan `antrean_dekat` yang disetujui dalam bahasa Indonesia. Tanpa ini, pesan dicatat di Admin › Pesan.              |
-| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, opsional `WAHA_ANSWER_ONLY` | Gateway tidak resmi di VPS sendiri: `deploy/waha/setup.sh` mencetak nilainya. `/wa` menautkan ke nomor ini. Lihat [deploy/waha](deploy/waha/README.md). |
-| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Tambahkan dari Vercel Marketplace. Tanpa DSN, SDK tidak pernah dimuat.                                                                                  |
+| Integrasi            | Variabel                                                                                      | Catatan                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Arahkan webhook ke `<origin>/api/pembayaran/xendit`. Tanpa kunci, pembayaran tetap mode demo.                                                                                        |
+| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` mengatur urutan model, `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                                                    |
+| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token dari @BotFather. Setelah redeploy, tekan "Sambungkan Telegram" di Admin › Chat.                                                                                                |
+| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API dengan template `kode_pin` dan `antrean_dekat` yang disetujui dalam bahasa Indonesia. Tanpa ini, pesan dicatat di Admin › Pesan.                                           |
+| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, opsional `WAHA_ANSWER_ONLY` | Gateway tidak resmi di VPS sendiri: `deploy/waha/setup.sh` mencetak nilainya. `/wa` menautkan ke nomor ini. Lihat [deploy/waha](deploy/waha/README.md).                              |
+| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Tambahkan dari Vercel Marketplace. Tanpa DSN, SDK tidak pernah dimuat. Trace hanya untuk chatbot: `SENTRY_TRACES_CHAT_RATE` (bawaan 1), `SENTRY_AI_CONTENT=1` ikut merekam isi chat. |
 
 Cron di `vercel.json` mereset demo setiap malam pukul 00.00 WITA. Selama jam buka, simulasi hari toko membuat demo tetap ramai: pelanggan fiktif masuk antrean di ketiga cabang dan kasir bot melayani serta menagih mereka, mengejar ketertinggalan setiap kali halaman antrean dibuka (`src/domain/demo-sim.ts`). Simulasi hanya menggerakkan pelanggannya sendiri, tidak pernah tiket sungguhan, dan tidak pernah mengirim pesan. Isi `DEMO_SIM=0` untuk mematikannya.
 

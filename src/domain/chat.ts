@@ -701,8 +701,13 @@ export function waLabel(e164: string): string {
   return local.replace(/^(\d{4})(\d{4})(\d+)$/, "$1-$2-$3");
 }
 
-/** The facts as compact text, for the AI brain's instructions. */
-export function factsText(facts: ShopFacts): string {
+/**
+ * The facts as compact text, for the AI brain's instructions. With `live: false` the two parts
+ * that change through the day (each branch's line and each barber's week) stay out: the agent
+ * looks them up with its tools (`queueText`, `scheduleText`) only when a question needs them.
+ */
+export function factsText(facts: ShopFacts, opts: { live?: boolean } = {}): string {
+  const live = opts.live ?? true;
   const m = facts.membership;
   const lines: string[] = [];
   lines.push(`Sekarang: ${facts.now} WITA. Situs: ${facts.siteUrl}`);
@@ -719,22 +724,15 @@ export function factsText(facts: ShopFacts): string {
       `- ${s.name} [${s.category}]: ${s.price}${variants}, ${s.durationMin} menit${online}. ${s.description ?? ""}`.trim(),
     );
   }
-  lines.push("", "## Cabang dan antrean sekarang");
-  for (const b of facts.branches) {
-    const status = b.closedReason ? `TUTUP hari ini: ${b.closedReason}` : `buka ${b.hoursToday ?? "-"}`;
-    lines.push(
-      `- ${b.name} (kode ${b.slug}), ${b.address}${b.mapsUrl ? `, peta ${b.mapsUrl}` : ""}. ${status}`,
-    );
-    for (const x of b.barbers) {
-      lines.push(
-        `  - ${x.name} (${x.level}, ${formatShort(x.price)}): ${x.waiting} antre, tunggu ${waitLabel(x.waitMin)}`,
-      );
-    }
-  }
-  lines.push("", "## Barber dan jadwal 7 hari");
-  for (const b of facts.barbers) {
-    const week = b.week.map((d) => `${d.day} ${d.where ?? "belum diatur"}`).join("; ");
-    lines.push(`- ${b.name} (${b.level}, ${formatShort(b.price)}). ${b.bio ?? ""} Jadwal: ${week}`);
+  if (live) {
+    lines.push("", "## Cabang dan antrean sekarang", queueText(facts));
+    lines.push("", "## Barber dan jadwal 7 hari", scheduleText(facts));
+  } else {
+    lines.push("", "## Cabang (antrean sekarang: pakai alat cek_antrean)");
+    for (const b of facts.branches) lines.push(branchLine(b));
+    lines.push("", "## Barber (jadwal 7 hari: pakai alat jadwal_barber)");
+    for (const b of facts.barbers)
+      lines.push(`- ${b.name} (${b.level}, ${formatShort(b.price)}). ${b.bio ?? ""}`.trim());
   }
   lines.push("", "## Member");
   lines.push(
@@ -766,4 +764,45 @@ export function factsText(facts: ShopFacts): string {
     `- Komplain: WhatsApp ${waLabel(facts.complaintsWa)}.`,
   );
   return lines.join("\n");
+}
+
+function branchLine(b: FactBranch): string {
+  const status = b.closedReason ? `TUTUP hari ini: ${b.closedReason}` : `buka ${b.hoursToday ?? "-"}`;
+  return `- ${b.name} (kode ${b.slug}), ${b.address}${b.mapsUrl ? `, peta ${b.mapsUrl}` : ""}. ${status}`;
+}
+
+/** Keeps the rows a name points at; with no name, or one that matches nothing, all of them. */
+function pick<T extends { name: string; slug?: string }>(rows: T[], name: string | undefined): T[] {
+  const q = normalize(name ?? "");
+  if (!q) return rows;
+  const found = rows.filter((r) => normalize(r.name).includes(q) || r.slug?.includes(q.replace(/ /g, "-")));
+  return found.length > 0 ? found : rows;
+}
+
+/**
+ * Each branch's line right now: who is on duty, how many wait and the estimated wait.
+ * What the agent's `cek_antrean` tool returns, for one branch or all.
+ */
+export function queueText(facts: ShopFacts, branch?: string): string {
+  const lines: string[] = [`Per ${facts.now} WITA (perkiraan, berubah tiap menit):`];
+  for (const b of pick(facts.branches, branch)) {
+    lines.push(branchLine(b));
+    if (!b.closedReason && b.barbers.length === 0) lines.push("  - belum ada barber yang bertugas");
+    for (const x of b.barbers) {
+      lines.push(
+        `  - ${x.name} (${x.level}, ${formatShort(x.price)}): ${x.waiting} antre, tunggu ${waitLabel(x.waitMin)}`,
+      );
+    }
+  }
+  return lines.join("\n");
+}
+
+/** Each barber's next seven days. What the agent's `jadwal_barber` tool returns, for one barber or all. */
+export function scheduleText(facts: ShopFacts, barber?: string): string {
+  return pick(facts.barbers, barber)
+    .map((b) => {
+      const week = b.week.map((d) => `${d.day} ${d.where ?? "belum diatur"}`).join("; ");
+      return `- ${b.name} (${b.level}, ${formatShort(b.price)}). ${b.bio ?? ""} Jadwal: ${week}`;
+    })
+    .join("\n");
 }

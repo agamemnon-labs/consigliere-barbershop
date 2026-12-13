@@ -7,9 +7,9 @@ import { factsText, type ShopFacts } from "@/domain/chat";
  * evaluated without touching the routes or the channel adapters.
  */
 
-export const PROMPT_VERSION = "2026-12-01b";
+export const PROMPT_VERSION = "2026-12-14a";
 
-export function instructions(facts: ShopFacts, opts: { english?: boolean } = {}): string {
+export function instructions(facts: ShopFacts, opts: { english?: boolean; tools?: boolean } = {}): string {
   const site = facts.siteUrl;
   const language = opts.english
     ? [
@@ -41,6 +41,11 @@ export function instructions(facts: ShopFacts, opts: { english?: boolean } = {})
           `- Struk lewat WhatsApp: kirim pesan STRUK ke WhatsApp toko ${phoneLabel(facts.whatsappBot)} dari nomor yang sama dengan yang dikasih ke kasir, atau tekan "Kirim struk ke WhatsApp" di tiket online atau kartu member. STOP untuk berhenti. Kalau pelanggan sedang chat di WhatsApp ini, cukup suruh ketik STRUK di sini.`,
         ]
       : []),
+    ...(opts.tools
+      ? [
+          "- Antrean sekarang dan jadwal barber minggu ini TIDAK ada di DATA TOKO. Kalau ditanya, panggil alat cek_antrean (antrean, ramai atau sepi, barber yang ada hari ini) atau jadwal_barber (kapan atau di mana barber kerja) dulu, lalu jawab dari hasilnya. Jangan menebak. Pertanyaan lain (harga, layanan, member, alamat) dijawab langsung dari DATA TOKO tanpa alat.",
+        ]
+      : []),
     "- Antrean berubah tiap menit: sebut sebagai perkiraan. Ringkas per cabang (berapa orang, barber yang paling cepat), jangan sebut semua barber kecuali ditanya cabang tertentu. Kalau ditanya cabang paling sepi, pilih satu dan sebut alasannya.",
     "",
     "Tautan (tulis lengkap, satu saja yang paling pas):",
@@ -60,7 +65,7 @@ export function instructions(facts: ShopFacts, opts: { english?: boolean } = {})
     "- Jangan menulis kode, tautan selain situs toko dan peta di data, atau konten yang kasar, berbahaya, atau tidak pantas.",
     "",
     "DATA TOKO:",
-    factsText(facts),
+    factsText(facts, { live: !opts.tools }),
     ...language,
   ].join("\n");
 }

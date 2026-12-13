@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { factsText, intentOf, looksEnglish, normalize, ruleReply, type ShopFacts, waLabel } from "./chat";
+import {
+  factsText,
+  intentOf,
+  looksEnglish,
+  normalize,
+  queueText,
+  ruleReply,
+  type ShopFacts,
+  scheduleText,
+  waLabel,
+} from "./chat";
 
 const facts: ShopFacts = {
   brand: "Consigliere",
@@ -288,5 +298,29 @@ describe("factsText", () => {
     expect(text).toContain("Vito (Executive, 125K): 3 antre");
     expect(text).toContain("Sabtu libur");
     expect(text).toContain("tidak bisa dipesan online");
+  });
+});
+
+describe("agent lookups", () => {
+  it("leaves the live line and the week out of the prompt when the agent has tools", () => {
+    const text = factsText(facts, { live: false });
+    expect(text).toContain("Jl. Belatuk (kode belatuk)");
+    expect(text).toContain("cek_antrean");
+    expect(text).not.toContain("3 antre");
+    expect(text).not.toContain("Jadwal:");
+    expect(factsText(facts)).toContain("3 antre");
+  });
+
+  it("gives one branch's line, by name or code, and every branch otherwise", () => {
+    const one = queueText(facts, "belatuk");
+    expect(one).toContain("Vito (Executive, 125K): 3 antre, tunggu ± 1 jam 30 menit");
+    expect(one).not.toContain("Citra Niaga");
+    expect(queueText(facts, "citra-niaga")).toContain("TUTUP hari ini: renovasi");
+    expect(queueText(facts, "Mars")).toContain("Citra Niaga");
+    expect(queueText(facts)).toContain("Jl. Belatuk");
+  });
+
+  it("gives a barber's week", () => {
+    expect(scheduleText(facts, "vito")).toContain("Jumat Jl. Belatuk; Sabtu libur; Minggu Citra Niaga");
   });
 });

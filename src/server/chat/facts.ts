@@ -7,7 +7,7 @@ import { bookableOnline } from "@/domain/booking";
 import type { FactBarber, FactBranch, FactService, ShopFacts } from "@/domain/chat";
 import { priceLabel } from "@/domain/pricing";
 import { barberWeek, DAY_NAMES, shortDate } from "@/domain/schedule";
-import { addDays, clockLabel, shopClock, shopDate, weekday } from "@/domain/time";
+import { addDays, clockLabel, hoursState, shopClock, shopDate, weekday } from "@/domain/time";
 import { rules } from "@/server/backoffice";
 import { getBranchQueue } from "@/server/queue";
 import { wahaNumber } from "./waha";
@@ -74,7 +74,8 @@ export async function shopFacts(db: Database, now: Date, siteUrl: string): Promi
   const factBranches: FactBranch[] = await Promise.all(
     branches.map(async (b) => {
       const queue = await getBranchQueue(b.slug, today, now, db);
-      const hours = b.openHours[dayKey];
+      const hours = b.openHours[dayKey] ?? null;
+      const state = hoursState(now, hours);
       return {
         name: b.name,
         slug: b.slug,
@@ -82,6 +83,7 @@ export async function shopFacts(db: Database, now: Date, siteUrl: string): Promi
         mapsUrl: b.mapsUrl,
         hoursToday: hours ? `${clockLabel(hours[0])}–${clockLabel(hours[1])}` : null,
         closedReason: queue?.closedReason ?? (hours ? null : "tidak buka hari ini"),
+        ...(state === "before" || state === "after" ? { outsideHours: state } : {}),
         barbers: (queue?.barbers ?? []).map((x) => ({
           name: x.barber.name,
           level: x.barber.level,

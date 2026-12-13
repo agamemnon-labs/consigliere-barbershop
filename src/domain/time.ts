@@ -49,3 +49,18 @@ export function clockLabel(time: string): string {
 export function shopDayStart(date: string): Date {
   return new Date(`${date}T00:00:00+08:00`);
 }
+
+/**
+ * Where an instant falls against a day's opening hours ("10:00", "21:00"):
+ * "before" opening, "open", or "after" closing. Null when the branch has no hours that day.
+ */
+export function hoursState(
+  at: Date,
+  hours: readonly [string, string] | null,
+): "before" | "open" | "after" | null {
+  if (!hours) return null;
+  const now = shopClock(at).replace(".", ":");
+  if (now < hours[0].slice(0, 5)) return "before";
+  if (now >= hours[1].slice(0, 5)) return "after";
+  return "open";
+}

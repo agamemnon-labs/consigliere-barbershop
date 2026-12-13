@@ -4,6 +4,7 @@ import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { inputClass } from "@/components/field";
 import { Screen } from "@/components/screen";
+import { splitLinks } from "@/domain/links";
 
 type Line = { id: number; from: "user" | "bot"; text: string };
 
@@ -31,15 +32,20 @@ function chatId(): string {
 /** Turns bare https links in an answer into links; everything else stays text. */
 function withLinks(text: string) {
   let offset = 0;
-  return text.split(/(https?:\/\/[^\s)]+)/g).map((part) => {
+  return splitLinks(text).map((part) => {
     const key = offset;
-    offset += part.length + 1;
-    return /^https?:\/\//.test(part) ? (
-      <a key={key} href={part} className="text-blue underline underline-offset-2" rel="noopener noreferrer">
-        {part.replace(/^https?:\/\//, "")}
+    offset += part.text.length;
+    return part.href ? (
+      <a
+        key={key}
+        href={part.href}
+        className="text-blue underline underline-offset-2"
+        rel="noopener noreferrer"
+      >
+        {part.text}
       </a>
     ) : (
-      <Fragment key={key}>{part}</Fragment>
+      <Fragment key={key}>{part.text}</Fragment>
     );
   });
 }

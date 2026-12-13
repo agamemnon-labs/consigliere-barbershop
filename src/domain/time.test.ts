@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, shopClock, shopDate, weekday } from "./time";
+import { addDays, hoursState, shopClock, shopDate, weekday } from "./time";
 
 describe("shop time (WITA)", () => {
   it("rolls over to the next day at 16:00 UTC", () => {
@@ -12,5 +12,13 @@ describe("shop time (WITA)", () => {
   it("does calendar maths on plain dates", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(weekday("2026-11-22")).toBe(0);
+  });
+  it("tells before opening, open and after closing apart in WITA", () => {
+    const hours = ["10:00", "21:00"] as const;
+    expect(hoursState(new Date("2026-12-13T22:40:00Z"), hours)).toBe("before"); // 06.40 WITA
+    expect(hoursState(new Date("2026-12-14T02:00:00Z"), hours)).toBe("open"); // 10.00
+    expect(hoursState(new Date("2026-12-14T12:59:00Z"), hours)).toBe("open"); // 20.59
+    expect(hoursState(new Date("2026-12-14T13:00:00Z"), hours)).toBe("after"); // 21.00
+    expect(hoursState(new Date(), null)).toBeNull();
   });
 });

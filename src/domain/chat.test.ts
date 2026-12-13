@@ -233,6 +233,28 @@ describe("ruleReply, specific questions", () => {
     expect(reply).toContain("Paling rame sekarang: Pulau Kalimantan, 9 orang antre");
     expect(reply).toContain("Jl. Belatuk paling sepi");
   });
+  it("does not send anyone over before opening or after closing time", () => {
+    const early = {
+      ...facts,
+      branches: facts.branches.map((b) => (b.closedReason ? b : { ...b, outsideHours: "before" as const })),
+    };
+    const all = ruleReply("antre sekarang gimana", early);
+    expect(all).toContain("Jl. Belatuk: belum buka, buka jam 10.00");
+    expect(all).not.toContain("bisa langsung");
+    expect(ruleReply("antrian belatuk", early)).toContain("belum buka");
+    expect(ruleReply("cabang paling sepi", early)).toContain("belum ada cabang yang buka");
+    expect(ruleReply("antrean vito berapa", early)).toContain("cabangnya belum buka, buka jam 10.00");
+    const tool = queueText(early, "belatuk");
+    expect(tool).toContain("BELUM BUKA, buka 10.00–21.00");
+    expect(tool).toContain("barber yang jaga hari ini: Vito, Sonny");
+    expect(tool).not.toContain("langsung duduk");
+    const late = {
+      ...facts,
+      branches: facts.branches.map((b) => (b.closedReason ? b : { ...b, outsideHours: "after" as const })),
+    };
+    expect(ruleReply("antre sekarang gimana", late)).toContain("sudah tutup, tadi buka 10.00–21.00");
+    expect(queueText(late)).toContain("SUDAH TUTUP untuk hari ini");
+  });
   it("says so when no branch is open", () => {
     const shut = { ...facts, branches: facts.branches.filter((b) => b.closedReason) };
     expect(ruleReply("cabang paling sepi", shut)).toContain("belum ada cabang yang buka");

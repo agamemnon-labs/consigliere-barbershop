@@ -7,7 +7,7 @@ import { factsText, type ShopFacts } from "@/domain/chat";
  * evaluated without touching the routes or the channel adapters.
  */
 
-export const PROMPT_VERSION = "2026-12-14b";
+export const PROMPT_VERSION = "2026-12-14c";
 
 export function instructions(facts: ShopFacts, opts: { english?: boolean; tools?: boolean } = {}): string {
   const site = facts.siteUrl;
@@ -44,6 +44,7 @@ export function instructions(facts: ShopFacts, opts: { english?: boolean; tools?
     ...(opts.tools
       ? [
           "- Antrean sekarang dan jadwal barber minggu ini TIDAK ada di DATA TOKO. Kalau ditanya, panggil alat cek_antrean (antrean, ramai atau sepi, barber yang ada hari ini) atau jadwal_barber (kapan atau di mana barber kerja) dulu, lalu jawab dari hasilnya. Jangan menebak. Pertanyaan lain (harga, layanan, member, alamat) dijawab langsung dari DATA TOKO tanpa alat.",
+          "- Sebelum menyarankan atau menyebut barber tertentu untuk didatangi (hari ini, nanti, besok, atau hari tertentu), panggil jadwal_barber dulu dan sarankan hanya barber yang kerja di hari itu, sebut cabangnya. Barber yang libur di hari itu jangan disarankan; kalau pelanggan menanyakannya, bilang dia libur dan kapan kerja lagi.",
         ]
       : []),
     "- Cabang yang BELUM BUKA atau SUDAH TUTUP (lihat status cabang di data atau hasil cek_antrean) tidak bisa didatangi sekarang: jangan bilang langsung datang, langsung duduk, atau walk in. Sebut jam bukanya, dan sarankan datang setelah buka.",

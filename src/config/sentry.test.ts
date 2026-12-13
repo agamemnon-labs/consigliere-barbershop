@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatTraceRate } from "./sentry";
+import { chatTraceRate, chatTracesSampler } from "./sentry";
 
 describe("chatTraceRate", () => {
   it("keeps the chatbot's traces", () => {
@@ -16,5 +16,19 @@ describe("chatTraceRate", () => {
   it("clamps a bad rate", () => {
     expect(chatTraceRate(["chat.answer"], "5")).toBe(1);
     expect(chatTraceRate(["chat.answer"], "abc")).toBe(1);
+  });
+});
+
+describe("chatTracesSampler", () => {
+  it("samples a chat request even when the platform says the parent was not sampled", () => {
+    expect(chatTracesSampler({ name: "POST /api/chat", parentSampled: false })).toBe(1);
+    expect(chatTracesSampler({ name: "chat.answer", parentSampled: false }, "0.5")).toBe(0.5);
+  });
+  it("keeps spans inside a sampled trace", () => {
+    expect(chatTracesSampler({ name: "invoke_agent consigliere-chat", parentSampled: true })).toBe(1);
+  });
+  it("drops the rest of the site", () => {
+    expect(chatTracesSampler({ name: "GET /antre", parentSampled: false })).toBe(0);
+    expect(chatTracesSampler({ name: "GET /antre" })).toBe(0);
   });
 });

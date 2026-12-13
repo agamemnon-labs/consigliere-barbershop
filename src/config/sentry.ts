@@ -32,3 +32,30 @@ export function chatTraceRate(names: unknown[], rate?: string): number {
   const n = Number(rate || 1);
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
 }
+
+/** What `tracesSampler` is given about a span when it starts (a subset of Sentry's context). */
+export interface SamplingInput {
+  name?: string;
+  parentSampled?: boolean;
+  normalizedRequest?: { url?: string };
+  attributes?: Record<string, unknown>;
+}
+
+/**
+ * Sentry `tracesSampler`: chat traces at `rate`, nothing else. A span inside a trace that is
+ * already sampled stays in it (the AI SDK's agent spans). An upstream "not sampled" flag is
+ * ignored: on Vercel every request arrives with the platform's own `traceparent`, which says
+ * not sampled, and honouring it dropped every chat trace.
+ */
+export function chatTracesSampler(context: SamplingInput, rate?: string): number {
+  if (context.parentSampled === true) return 1;
+  return chatTraceRate(
+    [
+      context.name,
+      context.normalizedRequest?.url,
+      context.attributes?.["url.path"],
+      context.attributes?.["http.target"],
+    ],
+    rate,
+  );
+}

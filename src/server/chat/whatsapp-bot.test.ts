@@ -205,7 +205,9 @@ describe("receipt commands", () => {
     const [link] = await db.select().from(s.chatLinks).where(eq(s.chatLinks.chatId, "6281399990011@c.us"));
     expect(link?.phone).toBe(bram.phone);
 
-    await handleWhatsApp(db, msg("6281399990012@c.us", `STRUK ${token.slice(0, -1)}x`), deps(client));
+    // Swap the last character for a different one: "x" alone would be no forgery when the signature already ends in "x".
+    const forged = `${token.slice(0, -1)}${token.endsWith("x") ? "y" : "x"}`;
+    await handleWhatsApp(db, msg("6281399990012@c.us", `STRUK ${forged}`), deps(client));
     expect(sent[1]?.text).toMatch(/tidak berlaku/);
     // The signed code never lands in the admin's chat log.
     const logged = await db

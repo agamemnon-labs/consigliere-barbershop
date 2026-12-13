@@ -1,6 +1,7 @@
 import "server-only";
-import { generateText } from "ai";
-import { looksEnglish, type ShopFacts } from "@/domain/chat";
+import { generateText, isStepCount, type LanguageModel, tool } from "ai";
+import { z } from "zod";
+import { looksEnglish, queueText, type ShopFacts, scheduleText } from "@/domain/chat";
 import { env } from "@/server/env";
 import { instructions } from "./prompt";
 
@@ -45,7 +46,7 @@ export async function aiReply(facts: ShopFacts, history: Turn[], text: string): 
   let last: unknown = new Error("No chat model configured");
   for (const model of order) {
     try {
-      const answer = await once(model, facts, history, text);
+      const answer = await agentAnswer(model, facts, history, text);
       working = model;
       return answer;
     } catch (error) {
@@ -57,10 +58,56 @@ export async function aiReply(facts: ShopFacts, history: Turn[], text: string): 
   throw last;
 }
 
-async function once(model: string, facts: ShopFacts, history: Turn[], text: string): Promise<string> {
+/** The name the agent's traces carry in Sentry (Insights → Agents). */
+export const AGENT_NAME = "consigliere-chat";
+/** One step to pick tools, one to read their answers and reply, one spare for a second lookup. */
+export const MAX_STEPS = 3;
+
+/**
+ * What the agent may look up while answering. Both read the snapshot `shopFacts` took for
+ * this message, so a lookup costs no extra database trip, and both are read-only: the bot
+ * can't take a number, cancel or pay (see `prompt.ts`).
+ */
+export function chatTools(facts: ShopFacts) {
+  return {
+    cek_antrean: tool({
+      description:
+        "Antrean sekarang per cabang: barber yang bertugas hari ini, berapa orang menunggu, perkiraan waktu tunggu. Pakai untuk pertanyaan antrean, ramai atau sepi, barber yang ada hari ini.",
+      inputSchema: z.object({
+        cabang: z
+          .string()
+          .max(40)
+          .optional()
+          .describe("Nama atau kode cabang. Kosongkan untuk semua cabang."),
+      }),
+      execute: async ({ cabang }) => queueText(facts, cabang),
+    }),
+    jadwal_barber: tool({
+      description:
+        "Jadwal 7 hari ke depan per barber: di cabang mana atau libur. Pakai untuk pertanyaan kapan atau di mana seorang barber kerja.",
+      inputSchema: z.object({
+        barber: z.string().max(40).optional().describe("Nama barber. Kosongkan untuk semua barber."),
+      }),
+      execute: async ({ barber }) => scheduleText(facts, barber),
+    }),
+  };
+}
+
+/**
+ * One agent run: the model may call the tools above, read their answers and reply. Sentry
+ * picks the run up from the `ai` SDK's telemetry channel (no wrapper here): an
+ * `invoke_agent` span named `AGENT_NAME`, a `generate_content` span per model call with its
+ * token usage, and an `execute_tool` span per lookup.
+ */
+export async function agentAnswer(
+  model: LanguageModel,
+  facts: ShopFacts,
+  history: Turn[],
+  text: string,
+): Promise<string> {
   const { text: answer, finishReason } = await generateText({
     model,
-    instructions: instructions(facts, { english: looksEnglish(text) }),
+    instructions: instructions(facts, { english: looksEnglish(text), tools: true }),
     messages: [
       ...history.map((t) => ({
         role: t.role === "user" ? ("user" as const) : ("assistant" as const),
@@ -74,7 +121,14 @@ async function once(model: string, facts: ShopFacts, history: Turn[], text: stri
     providerOptions: { google: { thinkingConfig: { thinkingBudget: 0 } } },
     temperature: 0.4,
     maxRetries: 0,
-    timeout: 12_000,
+    // Whole run, all steps: a lookup adds one model call.
+    timeout: 20_000,
+    tools: chatTools(facts),
+    stopWhen: isStepCount(MAX_STEPS),
+    // The last step must answer in words, not ask for one more lookup.
+    prepareStep: ({ stepNumber }) =>
+      stepNumber >= MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined,
+    telemetry: { functionId: AGENT_NAME },
   });
   return guardOutput(finishReason === "length" ? wholeSentences(answer) : answer);
 }

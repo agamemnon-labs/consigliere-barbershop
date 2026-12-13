@@ -1,4 +1,6 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { captureException, setConversationId, startSpan } from "@sentry/nextjs";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { type Database, schema as s } from "@/db";
 import { intentOf, maskSecrets, ruleReply, type ShopFacts } from "@/domain/chat";
@@ -6,6 +8,7 @@ import { shopDate, shopDayStart } from "@/domain/time";
 import { env } from "@/server/env";
 import { aiEnabled, aiReply, type Turn } from "./ai";
 import { shopFacts } from "./facts";
+import { PROMPT_VERSION } from "./prompt";
 
 /*
  * The one brain every channel asks. A channel adapter (web chat, Telegram, later
@@ -27,19 +30,47 @@ export type AskOptions = {
   ai?: ((facts: ShopFacts, history: Turn[], text: string) => Promise<string>) | null;
 };
 
-export async function ask(
-  db: Database,
-  input: {
-    channel: Channel;
-    chatId: string;
-    text: string;
-    now: Date;
-    siteUrl: string;
-    /** The channel's own message id; a second delivery of the same id fails the insert. */
-    externalId?: string;
-  },
-  options: AskOptions = {},
-): Promise<Answer> {
+type AskInput = {
+  channel: Channel;
+  chatId: string;
+  text: string;
+  now: Date;
+  siteUrl: string;
+  /** The channel's own message id; a second delivery of the same id fails the insert. */
+  externalId?: string;
+};
+
+/**
+ * Sentry's name for one customer's conversation, so Insights → Conversations groups their
+ * turns. Hashed: a Telegram or WhatsApp chat id is a phone number or an account id.
+ */
+export function conversationId(channel: Channel, chatId: string): string {
+  return `${channel}-${createHash("sha256").update(`${channel}:${chatId}`).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * One customer message, start to answer, as its own Sentry transaction (`chat.answer`), with
+ * the agent's spans inside. Its own transaction because WhatsApp answers in `after()`, once the
+ * webhook's request has already ended. Without a Sentry DSN all of this is a no-op.
+ */
+export async function ask(db: Database, input: AskInput, options: AskOptions = {}): Promise<Answer> {
+  return startSpan(
+    {
+      name: "chat.answer",
+      op: "chat.answer",
+      forceTransaction: true,
+      attributes: { "chat.channel": input.channel, "chat.prompt_version": PROMPT_VERSION },
+    },
+    async (span) => {
+      setConversationId(conversationId(input.channel, input.chatId));
+      const answer = await answerOnce(db, input, options);
+      span.setAttribute("chat.brain", answer.brain);
+      return answer;
+    },
+  );
+}
+
+async function answerOnce(db: Database, input: AskInput, options: AskOptions): Promise<Answer> {
   const text = input.text.trim().slice(0, MAX_MESSAGE_LENGTH);
   const where = and(eq(s.chatMessages.channel, input.channel), eq(s.chatMessages.chatId, input.chatId));
   const dayStart = shopDayStart(shopDate(input.now));
@@ -68,6 +99,8 @@ export async function ask(
       answer = { text: await ai(facts, history, text), brain: "ai" };
     } catch (error) {
       console.warn("Chat AI failed, answering with rules", error);
+      // A fallback still answers the customer, so it is a warning, not an error.
+      captureException(error, { level: "warning", tags: { area: "chat-ai", fallback: "rules" } });
     }
   }
 

@@ -623,7 +623,11 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         return `Paling sepi sekarang: ${q.branch.name}. ${wait}, total ${q.waiting} orang antre.\n${whereLine(q.branch)}\n\nAmbil nomor: ${site}/antre?cabang=${q.branch.slug}`;
       }
       const rows = facts.branches.map(branchQueue);
-      return `Antrean sekarang:\n${rows.join("\n")}\n\nAmbil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
+      const cta =
+        ranked.length === 0 && facts.branches.some((b) => b.outsideHours)
+          ? `Nomor antrean online bisa diambil setelah cabang buka: ${site}/antre`
+          : `Ambil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
+      return `Antrean sekarang:\n${rows.join("\n")}\n\n${cta}`;
     }
     case "book": {
       const b = branchesIn(text, facts.branches)[0];

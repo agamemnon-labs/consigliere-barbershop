@@ -53,6 +53,7 @@ export function shopDayStart(date: string): Date {
 /**
  * Where an instant falls against a day's opening hours ("10:00", "21:00"):
  * "before" opening, "open", or "after" closing. Null when the branch has no hours that day.
+ * Assumes closing is later than opening on the same day (no overnight hours).
  */
 export function hoursState(
   at: Date,

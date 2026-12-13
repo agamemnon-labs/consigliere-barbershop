@@ -241,6 +241,8 @@ describe("ruleReply, specific questions", () => {
     const all = ruleReply("antre sekarang gimana", early);
     expect(all).toContain("Jl. Belatuk: belum buka, buka jam 10.00");
     expect(all).not.toContain("bisa langsung");
+    expect(all).toContain("Nomor antrean online bisa diambil setelah cabang buka");
+    expect(all).not.toContain("datang pas giliranmu");
     expect(ruleReply("antrian belatuk", early)).toContain("belum buka");
     expect(ruleReply("cabang paling sepi", early)).toContain("belum ada cabang yang buka");
     expect(ruleReply("antrean vito berapa", early)).toContain("cabangnya belum buka, buka jam 10.00");

@@ -302,6 +302,14 @@ describe("ruleReply, specific questions", () => {
     expect(queueText(lastCall, "belatuk")).toContain("ANTREAN ONLINE SUDAH TUTUP untuk hari ini");
     expect(queueText(lastCall, "belatuk")).toContain("Vito (Executive, 125K): 3 antre");
 
+    const mixed = {
+      ...facts,
+      branches: facts.branches.map((b) => (b.slug === "belatuk" ? { ...b, onlineClosed: true } : b)),
+    };
+    expect(ruleReply("antre sekarang gimana", mixed)).toContain(
+      "Jl. Belatuk: 3 orang antre, ada barber yang bisa langsung, antrean online sudah tutup (daftar di kasir)",
+    );
+
     const open = ruleReply("antrian belatuk", facts);
     expect(open).toContain("/antre?cabang=belatuk");
     expect(queueText(facts, "belatuk")).not.toContain("ANTREAN ONLINE");

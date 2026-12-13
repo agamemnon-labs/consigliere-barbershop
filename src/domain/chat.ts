@@ -455,7 +455,7 @@ function onlineNote(branches: FactBranch[], link: string): string | null {
   if (late.length === 1 && branches.length === 1) return takeNumber(late[0] as FactBranch, link);
   if (late.length > 0)
     return "Antrean online sudah tutup untuk hari ini, tapi masih bisa datang langsung dan daftar di kasir sebelum cabang tutup.";
-  return "Antrean online sudah tutup untuk hari ini. Nomor bisa diambil lagi setelah cabang buka di hari bukanya.";
+  return "Antrean online sudah tutup untuk hari ini. Nomor bisa diambil lagi setelah cabang buka lagi.";
 }
 
 function branchQueue(b: FactBranch): string {
@@ -466,7 +466,8 @@ function branchQueue(b: FactBranch): string {
   const best = Math.min(...b.barbers.map((x) => x.waitMin));
   const waiting = b.barbers.reduce((n, x) => n + x.waiting, 0);
   const fastest = best <= 0 ? "ada barber yang bisa langsung" : `paling cepat ${waitLabel(best)}`;
-  return `${b.name}: ${waiting} orang antre, ${fastest}`;
+  const late = onlineClosedLate(b) ? ", antrean online sudah tutup (daftar di kasir)" : "";
+  return `${b.name}: ${waiting} orang antre, ${fastest}${late}`;
 }
 
 const CATEGORY_NAMES: Record<FactService["category"], string> = {

@@ -257,6 +257,40 @@ describe("ruleReply, specific questions", () => {
     expect(ruleReply("antre sekarang gimana", late)).toContain("sudah tutup, tadi buka 10.00–21.00");
     expect(queueText(late)).toContain("SUDAH TUTUP untuk hari ini");
   });
+  it("offers the online queue only while it takes numbers", () => {
+    const early = {
+      ...facts,
+      branches: facts.branches.map((b) =>
+        b.closedReason ? b : { ...b, outsideHours: "before" as const, onlineClosed: true },
+      ),
+    };
+    expect(queueText(early, "belatuk")).toContain("Antrean online juga baru bisa diambil setelah buka");
+    const where = ruleReply("alamat belatuk", early);
+    expect(where).toContain("Antrean online bisa diambil setelah buka");
+    expect(where).not.toContain("Ambil nomor:");
+
+    const lastCall = {
+      ...facts,
+      branches: facts.branches.map((b) => (b.closedReason ? b : { ...b, onlineClosed: true })),
+    };
+    const all = ruleReply("antre sekarang gimana", lastCall);
+    expect(all).toContain("Antrean online sudah tutup untuk hari ini");
+    expect(all).toContain("daftar di kasir");
+    expect(all).not.toContain("/antre");
+    const one = ruleReply("antrian belatuk", lastCall);
+    expect(one).toContain("Antrean online Jl. Belatuk sudah tutup untuk hari ini");
+    expect(one).toContain("sebelum jam 21.00");
+    expect(one).not.toContain("/antre");
+    expect(ruleReply("antrean vito berapa", lastCall)).not.toContain("/antre");
+    expect(ruleReply("cabang paling sepi", lastCall)).not.toContain("/antre");
+    expect(ruleReply("alamat belatuk", lastCall)).not.toContain("/antre");
+    expect(queueText(lastCall, "belatuk")).toContain("ANTREAN ONLINE SUDAH TUTUP untuk hari ini");
+    expect(queueText(lastCall, "belatuk")).toContain("Vito (Executive, 125K): 3 antre");
+
+    const open = ruleReply("antrian belatuk", facts);
+    expect(open).toContain("/antre?cabang=belatuk");
+    expect(queueText(facts, "belatuk")).not.toContain("ANTREAN ONLINE");
+  });
   it("says so when no branch is open", () => {
     const shut = { ...facts, branches: facts.branches.filter((b) => b.closedReason) };
     expect(ruleReply("cabang paling sepi", shut)).toContain("belum ada cabang yang buka");

@@ -4,6 +4,7 @@ import {
   bookableOnline,
   leaveHint,
   normalizePhone,
+  onlineClosedNow,
   onlineOpen,
   paidInTime,
   phoneLabel,
@@ -107,6 +108,22 @@ describe("onlineOpen", () => {
   it("refuses a booking that would run past closing", () => {
     const r = onlineOpen({ ...base, now: at("19:00"), waitMin: 100, durationMin: 30 });
     expect(r).toEqual({ ok: false, reason: "Antrean barber ini sudah penuh sampai jam tutup." });
+  });
+});
+
+describe("onlineClosedNow", () => {
+  const hours: [string, string] = ["10:00", "21:00"];
+  it("follows opening time and the last minutes before closing, ignoring the line", () => {
+    expect(onlineClosedNow(at("09:59"), hours, 45)).toBe(true);
+    expect(onlineClosedNow(at("10:00"), hours, 45)).toBe(false);
+    expect(onlineClosedNow(at("20:14"), hours, 45)).toBe(false);
+    expect(onlineClosedNow(at("20:15"), hours, 45)).toBe(true);
+    expect(onlineClosedNow(at("21:30"), hours, 45)).toBe(true);
+  });
+  it("stays open up to closing when the setting is 0, and is closed with no hours", () => {
+    expect(onlineClosedNow(at("20:59"), hours, 0)).toBe(false);
+    expect(onlineClosedNow(at("21:00"), hours, 0)).toBe(true);
+    expect(onlineClosedNow(at("14:00"), null, 45)).toBe(true);
   });
 });
 

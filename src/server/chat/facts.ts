@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { brand } from "@/config/brand";
 import { type Database, schema as s } from "@/db";
-import { bookableOnline } from "@/domain/booking";
+import { bookableOnline, onlineClosedNow } from "@/domain/booking";
 import type { FactBarber, FactBranch, FactService, ShopFacts } from "@/domain/chat";
 import { priceLabel } from "@/domain/pricing";
 import { barberWeek, DAY_NAMES, shortDate } from "@/domain/schedule";
@@ -84,6 +84,7 @@ export async function shopFacts(db: Database, now: Date, siteUrl: string): Promi
         hoursToday: hours ? `${clockLabel(hours[0])}–${clockLabel(hours[1])}` : null,
         closedReason: queue?.closedReason ?? (hours ? null : "tidak buka hari ini"),
         ...(state === "before" || state === "after" ? { outsideHours: state } : {}),
+        ...(onlineClosedNow(now, hours, shopRules.onlineClosesBefore) ? { onlineClosed: true } : {}),
         barbers: (queue?.barbers ?? []).map((x) => ({
           name: x.barber.name,
           level: x.barber.level,

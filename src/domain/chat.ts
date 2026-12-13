@@ -38,6 +38,11 @@ export type FactBranch = {
   closedReason: string | null;
   /** Set outside today's hours: "before" opening time or "after" closing. Absent while open. */
   outsideHours?: "before" | "after";
+  /**
+   * Set when online numbers can't be taken now: before opening, after closing, or in the
+   * last minutes before closing. Walk-ins at the till still work while the branch is open.
+   */
+  onlineClosed?: boolean;
   /** On duty today with their live line. Empty when closed or nobody is on. */
   barbers: FactBarberToday[];
 };
@@ -423,6 +428,36 @@ function outsideHoursLabel(b: FactBranch): string | null {
   return null;
 }
 
+/** Open now, but online numbers have closed for the day (the last minutes before closing). */
+function onlineClosedLate(b: FactBranch): boolean {
+  return !!b.onlineClosed && !b.closedReason && !b.outsideHours;
+}
+
+/** How to get a number at an open branch: the online link, or the till once online has closed. */
+function takeNumber(b: FactBranch, link: string): string {
+  if (onlineClosedLate(b)) {
+    const close = b.hoursToday?.split("–")[1];
+    return `Antrean online ${b.name} sudah tutup untuk hari ini, tapi masih bisa datang langsung dan daftar di kasir${close ? ` sebelum jam ${close}` : ""}.`;
+  }
+  return link;
+}
+
+/**
+ * Why no online number can be taken at these branches right now, with what to do instead;
+ * null when at least one of them takes online numbers.
+ */
+function onlineNote(branches: FactBranch[], link: string): string | null {
+  const takes = branches.some((b) => !b.closedReason && !b.outsideHours && !b.onlineClosed);
+  if (takes || branches.length === 0) return null;
+  if (branches.some((b) => !b.closedReason && b.outsideHours === "before"))
+    return `Nomor antrean online bisa diambil setelah cabang buka: ${link}`;
+  const late = branches.filter(onlineClosedLate);
+  if (late.length === 1 && branches.length === 1) return takeNumber(late[0] as FactBranch, link);
+  if (late.length > 0)
+    return "Antrean online sudah tutup untuk hari ini, tapi masih bisa datang langsung dan daftar di kasir sebelum cabang tutup.";
+  return "Antrean online sudah tutup untuk hari ini. Nomor bisa diambil lagi setelah cabang buka lagi.";
+}
+
 function branchQueue(b: FactBranch): string {
   if (b.closedReason) return `${b.name}: tutup hari ini (${b.closedReason})`;
   const outside = outsideHoursLabel(b);
@@ -431,7 +466,8 @@ function branchQueue(b: FactBranch): string {
   const best = Math.min(...b.barbers.map((x) => x.waitMin));
   const waiting = b.barbers.reduce((n, x) => n + x.waiting, 0);
   const fastest = best <= 0 ? "ada barber yang bisa langsung" : `paling cepat ${waitLabel(best)}`;
-  return `${b.name}: ${waiting} orang antre, ${fastest}`;
+  const late = onlineClosedLate(b) ? ", antrean online sudah tutup (daftar di kasir)" : "";
+  return `${b.name}: ${waiting} orang antre, ${fastest}${late}`;
 }
 
 const CATEGORY_NAMES: Record<FactService["category"], string> = {
@@ -519,7 +555,7 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
     case "policy":
       return "Kalau kamu telat lebih dari 5 menit pas dipanggil, nomormu mundur satu. Kalau nggak hadir sampai panggilan kedua, uangnya nggak hilang: jadi kredit 30 hari (member: masuk ke saldo), bisa dipakai di kunjungan berikutnya.";
     case "payment":
-      return `Consigliere nontunai, jadi nggak terima uang cash. Ambil nomor online bayarnya pakai QRIS (scan dari aplikasi bank atau e-wallet apa aja). Di kasir bisa kartu debit/kredit, QRIS, atau saldo member.\n\nAmbil nomor: ${site}/antre`;
+      return `Consigliere nontunai, jadi nggak terima uang cash. Ambil nomor online bayarnya pakai QRIS (scan dari aplikasi bank atau e-wallet apa aja). Di kasir bisa kartu debit/kredit, QRIS, atau saldo member.\n\n${onlineNote(facts.branches, `${site}/antre`) ?? `Ambil nomor: ${site}/antre`}`;
     case "levels": {
       const t = normalize(text);
       const rows = facts.levels
@@ -585,7 +621,7 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         const outside = outsideHoursLabel(at);
         if (outside)
           return `${barber.name} hari ini di ${at.name}, tapi cabangnya ${outside}.\n\nJadwal semua barber: ${site}/barber`;
-        return `${barber.name} hari ini di ${at.name}: ${live.waiting} antre, ${waitLabel(live.waitMin)}.\n\nAmbil nomor: ${site}/antre?cabang=${at.slug}`;
+        return `${barber.name} hari ini di ${at.name}: ${live.waiting} antre, ${waitLabel(live.waitMin)}.\n\n${takeNumber(at, `Ambil nomor: ${site}/antre?cabang=${at.slug}`)}`;
       }
       const named = branchesIn(text, facts.branches);
       if (named.length === 1) {
@@ -594,7 +630,7 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         const rows = b.barbers.map(
           (x) => `${x.name} (${x.level}): ${x.waiting} antre, ${waitLabel(x.waitMin)}`,
         );
-        return `Antrean ${b.name} sekarang:\n${rows.join("\n")}\n\nAmbil nomor dari HP: ${site}/antre`;
+        return `Antrean ${b.name} sekarang:\n${rows.join("\n")}\n\n${takeNumber(b, `Ambil nomor dari HP: ${site}/antre?cabang=${b.slug}`)}`;
       }
       const ranked = openByQuiet(facts.branches);
       const wantsBusy =
@@ -620,18 +656,19 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
           q.best.waitMin <= 0
             ? `${q.best.name} (${q.best.level}) bisa langsung duduk`
             : `${q.best.name} (${q.best.level}) paling cepat, ${waitLabel(q.best.waitMin)}`;
-        return `Paling sepi sekarang: ${q.branch.name}. ${wait}, total ${q.waiting} orang antre.\n${whereLine(q.branch)}\n\nAmbil nomor: ${site}/antre?cabang=${q.branch.slug}`;
+        return `Paling sepi sekarang: ${q.branch.name}. ${wait}, total ${q.waiting} orang antre.\n${whereLine(q.branch)}\n\n${takeNumber(q.branch, `Ambil nomor: ${site}/antre?cabang=${q.branch.slug}`)}`;
       }
       const rows = facts.branches.map(branchQueue);
       const cta =
-        ranked.length === 0 && facts.branches.some((b) => b.outsideHours)
-          ? `Nomor antrean online bisa diambil setelah cabang buka: ${site}/antre`
-          : `Ambil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
+        onlineNote(facts.branches, `${site}/antre`) ??
+        `Ambil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
       return `Antrean sekarang:\n${rows.join("\n")}\n\n${cta}`;
     }
     case "book": {
       const b = branchesIn(text, facts.branches)[0];
       const link = b ? `${site}/antre?cabang=${b.slug}` : `${site}/antre`;
+      const note = onlineNote(b ? [b] : facts.branches, link);
+      if (note) return `Aku belum bisa ambil nomor dari chat ini. ${note}`;
       return `Aku belum bisa ambil nomor dari chat ini, tapi gampang kok: buka ${link}, pilih cabang, barber (atau yang paling cepat), dan layanan, isi nama dan nomor WhatsApp, lalu bayar QRIS. Nomormu langsung masuk antrean dan bisa dipantau dari HP.`;
     }
     case "barber": {
@@ -674,7 +711,9 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         const open = b.closedReason
           ? `tutup hari ini (${b.closedReason})`
           : `buka ${b.hoursToday ?? "-"} hari ini`;
-        return `${b.name}, ${open}.\n${whereLine(b)}\n\nAmbil nomor: ${site}/antre?cabang=${b.slug}`;
+        const link = `${site}/antre?cabang=${b.slug}`;
+        const number = b.closedReason ? null : (onlineNote([b], link) ?? `Ambil nomor: ${link}`);
+        return `${b.name}, ${open}.\n${whereLine(b)}${number ? `\n\n${number}` : ""}`;
       }
       const rows = facts.branches.map((b) => `${b.name}: ${b.address}${b.mapsUrl ? ` (${b.mapsUrl})` : ""}`);
       return `Cabang ${facts.brand} di ${facts.city}:\n${rows.join("\n")}`;
@@ -791,10 +830,12 @@ function branchLine(b: FactBranch): string {
   const status = b.closedReason
     ? `TUTUP hari ini: ${b.closedReason}`
     : b.outsideHours === "before"
-      ? `BELUM BUKA, buka ${b.hoursToday ?? "-"}`
+      ? `BELUM BUKA, buka ${b.hoursToday ?? "-"}. Antrean online juga baru bisa diambil setelah buka`
       : b.outsideHours === "after"
         ? `SUDAH TUTUP untuk hari ini, tadi buka ${b.hoursToday ?? "-"}`
-        : `buka ${b.hoursToday ?? "-"}`;
+        : b.onlineClosed
+          ? `buka ${b.hoursToday ?? "-"}. ANTREAN ONLINE SUDAH TUTUP untuk hari ini, datang langsung ke kasir masih bisa`
+          : `buka ${b.hoursToday ?? "-"}`;
   return `- ${b.name} (kode ${b.slug}), ${b.address}${b.mapsUrl ? `, peta ${b.mapsUrl}` : ""}. ${status}`;
 }
 

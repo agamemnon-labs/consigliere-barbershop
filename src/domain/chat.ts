@@ -36,6 +36,8 @@ export type FactBranch = {
   /** "10.00–21.00", or null when closed every day */
   hoursToday: string | null;
   closedReason: string | null;
+  /** Set outside today's hours: "before" opening time or "after" closing. Absent while open. */
+  outsideHours?: "before" | "after";
   /** On duty today with their live line. Empty when closed or nobody is on. */
   barbers: FactBarberToday[];
 };
@@ -414,8 +416,17 @@ function servicePrice(s: FactService, levels: ShopFacts["levels"]): string {
   return `${s.name}: ${from}`;
 }
 
+/** "belum buka, buka jam 10.00" or "sudah tutup, tadi buka 10.00–21.00"; null while open. */
+function outsideHoursLabel(b: FactBranch): string | null {
+  if (b.outsideHours === "before") return `belum buka, buka jam ${b.hoursToday?.split("–")[0] ?? "-"}`;
+  if (b.outsideHours === "after") return `sudah tutup, tadi buka ${b.hoursToday ?? "-"}`;
+  return null;
+}
+
 function branchQueue(b: FactBranch): string {
   if (b.closedReason) return `${b.name}: tutup hari ini (${b.closedReason})`;
+  const outside = outsideHoursLabel(b);
+  if (outside) return `${b.name}: ${outside}`;
   if (b.barbers.length === 0) return `${b.name}: belum ada barber yang jaga`;
   const best = Math.min(...b.barbers.map((x) => x.waitMin));
   const waiting = b.barbers.reduce((n, x) => n + x.waiting, 0);
@@ -442,7 +453,7 @@ function categoryFloors(services: FactService[]): string[] {
 /** Open branches with someone on duty, quietest first: shortest wait, then fewest people. */
 function openByQuiet(branches: FactBranch[]) {
   return branches
-    .filter((b) => !b.closedReason && b.barbers.length > 0)
+    .filter((b) => !b.closedReason && !b.outsideHours && b.barbers.length > 0)
     .map((b) => ({
       branch: b,
       best: b.barbers.reduce((a, x) => (x.waitMin < a.waitMin ? x : a)),
@@ -571,12 +582,15 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         const at = facts.branches.find((b) => b.barbers.some((x) => x.name === barber.name));
         const live = at?.barbers.find((x) => x.name === barber.name);
         if (!at || !live) return `${barber.name} nggak jaga hari ini. Jadwalnya: ${site}/barber`;
+        const outside = outsideHoursLabel(at);
+        if (outside)
+          return `${barber.name} hari ini di ${at.name}, tapi cabangnya ${outside}.\n\nJadwal semua barber: ${site}/barber`;
         return `${barber.name} hari ini di ${at.name}: ${live.waiting} antre, ${waitLabel(live.waitMin)}.\n\nAmbil nomor: ${site}/antre?cabang=${at.slug}`;
       }
       const named = branchesIn(text, facts.branches);
       if (named.length === 1) {
         const b = named[0] as FactBranch;
-        if (b.closedReason || b.barbers.length === 0) return branchQueue(b);
+        if (b.closedReason || b.outsideHours || b.barbers.length === 0) return branchQueue(b);
         const rows = b.barbers.map(
           (x) => `${x.name} (${x.level}): ${x.waiting} antre, ${waitLabel(x.waitMin)}`,
         );
@@ -609,7 +623,11 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         return `Paling sepi sekarang: ${q.branch.name}. ${wait}, total ${q.waiting} orang antre.\n${whereLine(q.branch)}\n\nAmbil nomor: ${site}/antre?cabang=${q.branch.slug}`;
       }
       const rows = facts.branches.map(branchQueue);
-      return `Antrean sekarang:\n${rows.join("\n")}\n\nAmbil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
+      const cta =
+        ranked.length === 0 && facts.branches.some((b) => b.outsideHours)
+          ? `Nomor antrean online bisa diambil setelah cabang buka: ${site}/antre`
+          : `Ambil nomor dari HP, bayar QRIS, datang pas giliranmu: ${site}/antre`;
+      return `Antrean sekarang:\n${rows.join("\n")}\n\n${cta}`;
     }
     case "book": {
       const b = branchesIn(text, facts.branches)[0];
@@ -631,7 +649,10 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
         if (i > 0) return `${b.name} (${b.level}, haircut ${formatShort(b.price)}): ${where}.`;
         const off = b.week.filter((d) => d.where === "libur").map((d) => d.day);
         const offText = off.length ? ` Libur minggu ini: ${off.join(", ")}.` : "";
-        const live = facts.branches.flatMap((x) => x.barbers).find((x) => x.name === b.name);
+        const live = facts.branches
+          .filter((x) => !x.outsideHours)
+          .flatMap((x) => x.barbers)
+          .find((x) => x.name === b.name);
         const liveText = live ? ` Antrean sekarang ${live.waiting} orang, ${waitLabel(live.waitMin)}.` : "";
         return `${b.name} (${b.level}, haircut ${formatShort(b.price)}): ${where}.${liveText}${offText}`;
       });
@@ -642,7 +663,7 @@ function ruleAnswer(rawText: string, facts: ShopFacts, previous?: string): strin
       const rows = (named.length > 0 ? named : facts.branches).map((b) =>
         b.closedReason
           ? `${b.name}: tutup hari ini (${b.closedReason})`
-          : `${b.name}: ${b.hoursToday ?? "tutup"}`,
+          : `${b.name}: ${b.hoursToday ?? "tutup"}${b.outsideHours ? ` (sekarang ${b.outsideHours === "before" ? "belum buka" : "sudah tutup"})` : ""}`,
       );
       return `Jam buka hari ini:\n${rows.join("\n")}`;
     }
@@ -767,7 +788,13 @@ export function factsText(facts: ShopFacts, opts: { live?: boolean } = {}): stri
 }
 
 function branchLine(b: FactBranch): string {
-  const status = b.closedReason ? `TUTUP hari ini: ${b.closedReason}` : `buka ${b.hoursToday ?? "-"}`;
+  const status = b.closedReason
+    ? `TUTUP hari ini: ${b.closedReason}`
+    : b.outsideHours === "before"
+      ? `BELUM BUKA, buka ${b.hoursToday ?? "-"}`
+      : b.outsideHours === "after"
+        ? `SUDAH TUTUP untuk hari ini, tadi buka ${b.hoursToday ?? "-"}`
+        : `buka ${b.hoursToday ?? "-"}`;
   return `- ${b.name} (kode ${b.slug}), ${b.address}${b.mapsUrl ? `, peta ${b.mapsUrl}` : ""}. ${status}`;
 }
 
@@ -788,6 +815,11 @@ export function queueText(facts: ShopFacts, branch?: string): string {
   for (const b of pick(facts.branches, branch)) {
     lines.push(branchLine(b));
     if (!b.closedReason && b.barbers.length === 0) lines.push("  - belum ada barber yang bertugas");
+    if (b.outsideHours) {
+      if (b.barbers.length > 0)
+        lines.push(`  - barber yang jaga hari ini: ${b.barbers.map((x) => x.name).join(", ")}`);
+      continue;
+    }
     for (const x of b.barbers) {
       lines.push(
         `  - ${x.name} (${x.level}, ${formatShort(x.price)}): ${x.waiting} antre, tunggu ${waitLabel(x.waitMin)}`,

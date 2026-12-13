@@ -13,49 +13,18 @@ export function aiEnabled(): boolean {
   return e.CHAT_AI === "1" && Boolean(e.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
 }
 
-/** The model that answered last, tried first next time so a cold start pays the search once. */
-let working: string | undefined;
-
-export function chatModels(list = env().CHAT_MODEL): string[] {
-  return list
-    .split(",")
-    .map((m) => m.trim())
-    .filter(Boolean);
+/**
+ * The one model the chatbot talks to, a Vercel AI Gateway id (`CHAT_MODEL`, default
+ * Gemini 2.5 Flash on the gateway's free tier). There is no second model to fall back on:
+ * when it fails or its per-minute limit is spent, the caller's rule brain answers.
+ */
+export function chatModel(value = env().CHAT_MODEL): string {
+  return value.trim();
 }
 
-/**
- * The account may not use this model right now (free tier, unknown id, or its per-minute
- * limit is spent): worth trying the next one. Free-tier models each have their own small
- * per-minute limit, so two customers chatting at once used to drop the second to rules.
- */
-export function modelUnavailable(error: unknown): boolean {
-  const e = error as { statusCode?: number; message?: string } | null;
-  if (e?.statusCode === 401 || e?.statusCode === 403 || e?.statusCode === 404 || e?.statusCode === 429)
-    return true;
-  return /free tier|not found|no_providers|does not have access|rate limit/i.test(e?.message ?? "");
-}
-
-/**
- * One answer from the language model through Vercel AI Gateway, trying each model in
- * `CHAT_MODEL` until one is allowed. Throws when none answers; the caller falls back to
- * the rule brain.
- */
+/** One answer from the language model. Throws on any failure; the caller falls back to the rule brain. */
 export async function aiReply(facts: ShopFacts, history: Turn[], text: string): Promise<string> {
-  const all = chatModels();
-  const order = working && all.includes(working) ? [working, ...all.filter((m) => m !== working)] : all;
-  let last: unknown = new Error("No chat model configured");
-  for (const model of order) {
-    try {
-      const answer = await agentAnswer(model, facts, history, text);
-      working = model;
-      return answer;
-    } catch (error) {
-      last = error;
-      if (!modelUnavailable(error)) break;
-      console.warn(`Chat AI model ${model} not available, trying the next one`);
-    }
-  }
-  throw last;
+  return agentAnswer(chatModel(), facts, history, text);
 }
 
 /** The name the agent's traces carry in Sentry (Insights → Agents). */

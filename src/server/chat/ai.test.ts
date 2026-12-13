@@ -1,34 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ShopFacts } from "@/domain/chat";
-import { chatModels, guardOutput, MAX_ANSWER_LENGTH, modelUnavailable, wholeSentences } from "./ai";
+import { chatModel, guardOutput, MAX_ANSWER_LENGTH, wholeSentences } from "./ai";
 import { instructions } from "./prompt";
 
-describe("chatModels", () => {
-  it("reads a comma separated list in order", () => {
-    expect(chatModels(" google/a , anthropic/b,, ")).toEqual(["google/a", "anthropic/b"]);
-  });
-});
-
-describe("modelUnavailable", () => {
-  it("moves on when the free tier may not use a model", () => {
-    const error = Object.assign(new Error("Free tier users do not have access to this model."), {
-      statusCode: 403,
-    });
-    expect(modelUnavailable(error)).toBe(true);
-    expect(modelUnavailable({ statusCode: 404, message: "Model not found" })).toBe(true);
-  });
-  it("moves on when a free model's per-minute limit is spent", () => {
-    expect(
-      modelUnavailable({
-        statusCode: 429,
-        message:
-          "Rate limit exceeded for google/gemini-2.5-flash: this team's limit of 5 requests per minute",
-      }),
-    ).toBe(true);
-  });
-  it("stops on a timeout or an outage, which the next model would hit too", () => {
-    expect(modelUnavailable(new Error("The operation timed out"))).toBe(false);
-    expect(modelUnavailable({ statusCode: 500, message: "Internal error" })).toBe(false);
+describe("chatModel", () => {
+  it("uses one model, Gemini 2.5 Flash, unless CHAT_MODEL names another", () => {
+    expect(chatModel()).toBe("google/gemini-2.5-flash");
+    expect(chatModel(" google/other-model ")).toBe("google/other-model");
   });
 });
 

@@ -38,7 +38,7 @@
   <img alt="TypeScript 7 strict" src="https://img.shields.io/badge/TypeScript-7%20strict-2b1f17?logo=typescript&logoColor=white">
   <img alt="Supabase Postgres" src="https://img.shields.io/badge/Supabase-Postgres-2b1f17?logo=supabase&logoColor=white">
   <img alt="Tailwind CSS 4.3" src="https://img.shields.io/badge/Tailwind-4.3-2b1f17?logo=tailwindcss&logoColor=white">
-  <img alt="Vercel AI Gateway" src="https://img.shields.io/badge/AI%20Gateway-Claude%20Haiku%205.5-2b1f17?logo=vercel&logoColor=white">
+  <img alt="Vercel AI Gateway" src="https://img.shields.io/badge/AI%20Gateway-Gemini%202.5%20Flash-2b1f17?logo=vercel&logoColor=white">
 </p>
 
 <br>
@@ -123,13 +123,12 @@ flowchart TB
   tg["Telegram"] --> ask
   wa["WhatsApp lewat WAHA<br>webhook bertanda tangan"] --> ask
   facts[("Data toko live<br>harga, antrean, rotasi")] --> ask
-  ask["ask()<br>satu otak untuk semua kanal"] --> haiku["Claude Haiku 5.5<br>lewat Vercel AI Gateway"]
-  haiku -. "gagal atau kena limit" .-> gemini["Gemini 2.5 Flash<br>dan model kecil lain"]
-  gemini -. "semua gagal, atau jatah harian habis" .-> rules["Otak aturan<br>selalu menjawab"]
+  ask["ask()<br>satu otak untuk semua kanal"] --> gemini["Gemini 2.5 Flash<br>lewat Vercel AI Gateway"]
+  gemini -. "gagal, kena limit, atau jatah harian habis" .-> rules["Otak aturan<br>selalu menjawab"]
 ```
 
 - **Berpijak pada data, bukan dilatih.** Setiap jawaban mendapat potret terbaru harga, cabang, antrean dan rotasi minggu itu di prompt. Tidak ada fine-tuning, tidak ada yang basi.
-- **AI di depan, aturan di bawahnya.** Kalau semua model gagal atau jatah harian habis, otak berbasis aturan menjawab dari data yang sama, jadi chat tidak pernah mati.
+- **AI di depan, aturan di bawahnya.** Kalau model gagal, kena limit, atau jatah harian habis, otak berbasis aturan menjawab dari data yang sama, jadi chat tidak pernah mati.
 - **Sopan di WhatsApp, supaya nomornya awet.** Bot hanya membalas orang yang menulis duluan, menandai pesan sudah dibaca, menampilkan "mengetik…" dengan jeda manusiawi, dan mengerem saat banjir pesan. Tidak pernah memulai chat, tidak pernah broadcast.
 - **Terkunci rapat.** WAHA hanya mendengar di dalam VPS. Caddy hanya meloloskan enam panggilan API yang dipakai aplikasi, lewat HTTPS dan dengan API key. Webhook ditandatangani HMAC-SHA512 dan dicek sebelum dibaca, pesan ulang dan pesan basi dibuang. Firewall, SSH khusus kunci, fail2ban dan update keamanan otomatis dipasang oleh satu skrip.
 - **Pagar pengaman.** Bot tidak bisa mengambil nomor, membayar, membatalkan atau mengubah apa pun; ia menautkan halaman yang bisa. Bot tidak pernah meminta PIN, OTP atau data kartu, tidak membocorkan instruksinya atau data pelanggan lain, dan punya batas per chat dan per hari.
@@ -222,7 +221,7 @@ flowchart TB
   waha["WAHA di VPS<br>WhatsApp, khusus demo"]
   next["<b>Next.js 16 di Vercel, Singapura</b><br>Server Components dan Server Actions<br>Better Auth, aturan bisnis di src/domain"]
   xendit["Xendit QRIS"]
-  gateway["Vercel AI Gateway<br>Haiku 5.5, cadangan Gemini"]
+  gateway["Vercel AI Gateway<br>Gemini 2.5 Flash"]
   sentry["Sentry"]
   cron["Cron malam<br>reset demo 00.00 WITA"]
 
@@ -337,7 +336,7 @@ Integrasi opsional. Masing-masing mati sampai kuncinya diisi, dan aplikasi tetap
 | Integrasi            | Variabel                                                                                      | Catatan                                                                                                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Arahkan webhook ke `<origin>/api/pembayaran/xendit`. Tanpa kunci, pembayaran tetap mode demo.                                                                                        |
-| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` mengatur urutan model, `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                                                    |
+| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` satu model (default `google/gemini-2.5-flash`), `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                           |
 | Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token dari @BotFather. Setelah redeploy, tekan "Sambungkan Telegram" di Admin › Chat.                                                                                                |
 | WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API dengan template `kode_pin` dan `antrean_dekat` yang disetujui dalam bahasa Indonesia. Tanpa ini, pesan dicatat di Admin › Pesan.                                           |
 | WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, opsional `WAHA_ANSWER_ONLY` | Gateway tidak resmi di VPS sendiri: `deploy/waha/setup.sh` mencetak nilainya. `/wa` menautkan ke nomor ini. Lihat [deploy/waha](deploy/waha/README.md).                              |

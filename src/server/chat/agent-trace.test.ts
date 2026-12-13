@@ -26,7 +26,7 @@ const usage = (input: number, output: number) => ({
 function fakeModel() {
   return new MockLanguageModelV4({
     provider: "fake",
-    modelId: "fake-haiku",
+    modelId: "fake-gemini",
     doGenerate: [
       {
         content: [

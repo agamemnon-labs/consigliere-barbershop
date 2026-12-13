@@ -1,5 +1,5 @@
 import type { Instrumentation } from "next";
-import { chatTraceRate, sentryDataCollection } from "@/config/sentry";
+import { chatTracesSampler, sentryDataCollection } from "@/config/sentry";
 
 /**
  * Server error tracking with Sentry. Off until a DSN is set (the Sentry integration on Vercel sets
@@ -22,17 +22,7 @@ export async function register() {
     dsn,
     environment: process.env.VERCEL_ENV ?? "development",
     dataCollection: { ...sentryDataCollection, genAI: { inputs: aiContent, outputs: aiContent } },
-    tracesSampler: (context) =>
-      context.parentSampled ??
-      chatTraceRate(
-        [
-          context.name,
-          context.normalizedRequest?.url,
-          context.attributes?.["url.path"],
-          context.attributes?.["http.target"],
-        ],
-        process.env.SENTRY_TRACES_CHAT_RATE,
-      ),
+    tracesSampler: (context) => chatTracesSampler(context, process.env.SENTRY_TRACES_CHAT_RATE),
   });
 }
 

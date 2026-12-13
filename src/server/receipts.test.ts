@@ -85,7 +85,7 @@ describe("link tokens", () => {
     const token = linkToken(target);
     expect(token).toMatch(/^[\w-]{1,64}$/);
     expect(readLinkToken(token)).toEqual(target);
-    expect(readLinkToken(`${token.slice(0, -1)}x`)).toBeNull();
+    expect(readLinkToken(`${token.slice(0, -1)}${token.endsWith("x") ? "y" : "x"}`)).toBeNull();
     expect(readLinkToken(`m${token.slice(1)}`)).toBeNull();
     expect(readLinkToken("struk")).toBeNull();
     expect(telegramLink(target)).toBe(`https://t.me/ConsigliereBarberbot?start=${token}`);

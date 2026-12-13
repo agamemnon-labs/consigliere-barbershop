@@ -266,7 +266,8 @@ describe("ruleReply, specific questions", () => {
     };
     expect(queueText(early, "belatuk")).toContain("Antrean online juga baru bisa diambil setelah buka");
     const where = ruleReply("alamat belatuk", early);
-    expect(where).toContain("Antrean online bisa diambil setelah buka");
+    expect(where).toContain("Nomor antrean online bisa diambil setelah cabang buka");
+    expect(ruleReply("cara ambil nomor", early)).toContain("bisa diambil setelah cabang buka");
     expect(where).not.toContain("Ambil nomor:");
 
     const lastCall = {
@@ -284,6 +285,20 @@ describe("ruleReply, specific questions", () => {
     expect(ruleReply("antrean vito berapa", lastCall)).not.toContain("/antre");
     expect(ruleReply("cabang paling sepi", lastCall)).not.toContain("/antre");
     expect(ruleReply("alamat belatuk", lastCall)).not.toContain("/antre");
+    expect(ruleReply("cara ambil nomor", lastCall)).not.toContain("/antre");
+    expect(ruleReply("bisa bayar cash?", lastCall)).not.toContain("/antre");
+
+    const night = {
+      ...facts,
+      branches: facts.branches.map((b) =>
+        b.closedReason ? b : { ...b, outsideHours: "after" as const, onlineClosed: true },
+      ),
+    };
+    for (const q of ["antre sekarang gimana", "cara ambil nomor", "alamat belatuk"]) {
+      const reply = ruleReply(q, night);
+      expect(reply).not.toContain("/antre");
+      expect(reply).toContain("Antrean online sudah tutup untuk hari ini");
+    }
     expect(queueText(lastCall, "belatuk")).toContain("ANTREAN ONLINE SUDAH TUTUP untuk hari ini");
     expect(queueText(lastCall, "belatuk")).toContain("Vito (Executive, 125K): 3 antre");
 

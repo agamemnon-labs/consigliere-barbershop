@@ -173,3 +173,13 @@ export function paidInTime(opts: { paidAt: Date; expiresAt: Date; now: Date }): 
     now.getTime() <= expiresAt.getTime() + LATE_NEWS_GRACE_MIN * 60_000
   );
 }
+
+/**
+ * True when no online number can be taken at a branch right now, whatever the line:
+ * before opening, after closing, from `closesBeforeMin` before closing, or with no hours today.
+ */
+export function onlineClosedNow(now: Date, hours: [string, string] | null, closesBeforeMin: number): boolean {
+  if (!hours) return true;
+  return !onlineOpen({ now, open: hours[0], close: hours[1], closesBeforeMin, waitMin: 0, durationMin: 0 })
+    .ok;
+}

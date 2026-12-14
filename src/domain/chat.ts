@@ -384,6 +384,28 @@ const INDONESIAN = [
 ];
 
 /** True when a message is written in English, so the answer should be too. */
+/**
+ * The answer without the sentences that point to the online queue page (`/antre`, with or
+ * without a branch), for times when no branch takes online numbers. A line left empty goes.
+ */
+export function withoutQueueLink(answer: string): string {
+  const link = /\S*\/antre\b\S*/;
+  return answer
+    .split("\n")
+    .flatMap((line) => {
+      if (!link.test(line)) return [line];
+      const kept = line
+        .split(/(?<=[.?!])\s+/)
+        .filter((sentence) => !link.test(sentence))
+        .join(" ")
+        .trim();
+      return kept ? [kept] : [];
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function looksEnglish(text: string): boolean {
   const words = normalize(text).split(" ");
   const en = words.filter((w) => ENGLISH.includes(w)).length;

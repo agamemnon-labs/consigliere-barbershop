@@ -9,6 +9,7 @@ import {
   type ShopFacts,
   scheduleText,
   waLabel,
+  withoutQueueLink,
 } from "./chat";
 
 const facts: ShopFacts = {
@@ -353,6 +354,39 @@ describe("ruleReply, specific questions", () => {
     expect(ruleReply("yang paling murah berapa", facts)).toContain(
       "Paling murah: Haircut sama barber Regular, 80K",
     );
+  });
+});
+
+describe("withoutQueueLink", () => {
+  it("drops the sentence with the queue link and keeps the rest", () => {
+    const answer =
+      "Cabang kami bukanya nanti jam 10 pagi, Kak. Jadi, nomor antrean online baru bisa diambil setelah jam buka, ya.\n\nKalau mau lihat-lihat dulu, ini link antrean online kami: consigliere-barbershop.vercel.app/antre.";
+    expect(withoutQueueLink(answer)).toBe(
+      "Cabang kami bukanya nanti jam 10 pagi, Kak. Jadi, nomor antrean online baru bisa diambil setelah jam buka, ya.",
+    );
+  });
+  it("catches a branch link and a link in the middle of a paragraph", () => {
+    expect(
+      withoutQueueLink(
+        "Belatuk buka jam 10. Ambil nomor di https://x.test/antre?cabang=belatuk nanti. Harga mulai 80K.\n\nSampai ketemu.",
+      ),
+    ).toBe("Belatuk buka jam 10. Harga mulai 80K.\n\nSampai ketemu.");
+  });
+  it("keeps an address with Jl. and No. whole", () => {
+    expect(
+      withoutQueueLink(
+        "Siap, Kak. Ke Jl. Belatuk No. 5 aja. Nomor bisa diambil di https://x.test/antre nanti.",
+      ),
+    ).toBe("Siap, Kak. Ke Jl. Belatuk No. 5 aja.");
+  });
+  it("drops a line that only led in to the link", () => {
+    expect(withoutQueueLink("Buka jam 10 ya.\nIni link antrean online kami:\nhttps://x.test/antre")).toBe(
+      "Buka jam 10 ya.",
+    );
+  });
+  it("leaves other links and the word antrean alone", () => {
+    const answer = "Antrean online sudah tutup. Jadwal barber: https://x.test/barber";
+    expect(withoutQueueLink(answer)).toBe(answer);
   });
 });
 

@@ -1,6 +1,7 @@
+import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import type { ShopFacts } from "@/domain/chat";
-import { chatModel, guardOutput, MAX_ANSWER_LENGTH, wholeSentences } from "./ai";
+import { agentAnswer, chatModel, guardOutput, MAX_ANSWER_LENGTH, wholeSentences } from "./ai";
 import { instructions } from "./prompt";
 
 describe("chatModel", () => {
@@ -80,5 +81,73 @@ describe("wholeSentences", () => {
   });
   it("keeps an answer with no full stop as it is", () => {
     expect(wholeSentences("Bisa banget kak")).toBe("Bisa banget kak");
+  });
+});
+
+describe("agentAnswer and the online queue", () => {
+  const reply =
+    "Belatuk bukanya jam 10, kak. Nomor antrean online baru bisa diambil setelah buka.\n\nKalau mau lihat-lihat dulu, ini linknya: https://consigliere.test/antre.";
+  const model = () =>
+    new MockLanguageModelV4({
+      doGenerate: {
+        content: [{ type: "text", text: reply }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: {
+          inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 10, text: 10, reasoning: 0 },
+        },
+        warnings: [],
+      },
+    });
+  const branch = (onlineClosed: boolean) => ({
+    name: "Belatuk",
+    slug: "belatuk",
+    address: "Jl. Belatuk",
+    mapsUrl: null,
+    hoursToday: "10.00–21.00",
+    closedReason: null,
+    ...(onlineClosed ? { outsideHours: "before" as const, onlineClosed: true } : {}),
+    barbers: [],
+  });
+  const factsWith = (onlineClosed: boolean): ShopFacts => ({
+    brand: "Consigliere",
+    city: "Samarinda",
+    now: "Sen, 14 Des, 07.10",
+    siteUrl: "https://consigliere.test",
+    complaintsWa: "6281200000000",
+    levels: [],
+    services: [],
+    branches: [branch(onlineClosed), { ...branch(onlineClosed), name: "Citra Niaga", slug: "citra-niaga" }],
+    barbers: [],
+    membership: {
+      fee: 30_000,
+      pointsPer: 50_000,
+      redeemPoints: 10,
+      redeemValue: 50_000,
+      birthdayPercent: 50,
+      birthdayCategories: [],
+      topups: [],
+    },
+  });
+
+  it("takes the queue link out while no branch takes online numbers", async () => {
+    const answer = await agentAnswer(model(), factsWith(true), [], "mau ambil nomor");
+    expect(answer).not.toContain("/antre");
+    expect(answer).toContain("setelah buka");
+  });
+  it("takes the queue link out when one branch is past online hours and the other closed for the day", async () => {
+    const facts: ShopFacts = {
+      ...factsWith(false),
+      branches: [
+        { ...branch(false), onlineClosed: true },
+        { ...branch(false), name: "Citra Niaga", slug: "citra-niaga", closedReason: "renovasi" },
+      ],
+    };
+    const answer = await agentAnswer(model(), facts, [], "mau ambil nomor");
+    expect(answer).not.toContain("/antre");
+  });
+  it("keeps the queue link while online numbers can be taken", async () => {
+    const answer = await agentAnswer(model(), factsWith(false), [], "mau ambil nomor");
+    expect(answer).toContain("https://consigliere.test/antre");
   });
 });

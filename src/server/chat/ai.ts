@@ -102,7 +102,9 @@ export async function agentAnswer(
   const whole = finishReason === "length" ? wholeSentences(answer) : answer;
   // The prompt says no queue link while no branch takes online numbers; the model still
   // adds one "to have a look" now and then, so the link is taken out here as well.
-  const noOnline = facts.branches.length > 0 && facts.branches.every((b) => b.onlineClosed);
+  const noOnline =
+    facts.branches.length > 0 &&
+    facts.branches.every((b) => b.onlineClosed || b.closedReason || b.outsideHours);
   const shown = noOnline ? withoutQueueLink(whole) : whole;
   return guardOutput(shown);
 }

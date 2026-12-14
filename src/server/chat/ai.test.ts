@@ -135,6 +135,17 @@ describe("agentAnswer and the online queue", () => {
     expect(answer).not.toContain("/antre");
     expect(answer).toContain("setelah buka");
   });
+  it("takes the queue link out when one branch is past online hours and the other closed for the day", async () => {
+    const facts: ShopFacts = {
+      ...factsWith(false),
+      branches: [
+        { ...branch(false), onlineClosed: true },
+        { ...branch(false), name: "Citra Niaga", slug: "citra-niaga", closedReason: "renovasi" },
+      ],
+    };
+    const answer = await agentAnswer(model(), facts, [], "mau ambil nomor");
+    expect(answer).not.toContain("/antre");
+  });
   it("keeps the queue link while online numbers can be taken", async () => {
     const answer = await agentAnswer(model(), factsWith(false), [], "mau ambil nomor");
     expect(answer).toContain("https://consigliere.test/antre");

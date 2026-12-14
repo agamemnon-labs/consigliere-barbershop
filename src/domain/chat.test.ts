@@ -372,6 +372,18 @@ describe("withoutQueueLink", () => {
       ),
     ).toBe("Belatuk buka jam 10. Harga mulai 80K.\n\nSampai ketemu.");
   });
+  it("keeps an address with Jl. and No. whole", () => {
+    expect(
+      withoutQueueLink(
+        "Siap, Kak. Ke Jl. Belatuk No. 5 aja. Nomor bisa diambil di https://x.test/antre nanti.",
+      ),
+    ).toBe("Siap, Kak. Ke Jl. Belatuk No. 5 aja.");
+  });
+  it("drops a line that only led in to the link", () => {
+    expect(withoutQueueLink("Buka jam 10 ya.\nIni link antrean online kami:\nhttps://x.test/antre")).toBe(
+      "Buka jam 10 ya.",
+    );
+  });
   it("leaves other links and the word antrean alone", () => {
     const answer = "Antrean online sudah tutup. Jadwal barber: https://x.test/barber";
     expect(withoutQueueLink(answer)).toBe(answer);

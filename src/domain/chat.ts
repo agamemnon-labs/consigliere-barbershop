@@ -383,29 +383,38 @@ const INDONESIAN = [
   "antre",
 ];
 
-/** True when a message is written in English, so the answer should be too. */
 /**
  * The answer without the sentences that point to the online queue page (`/antre`, with or
- * without a branch), for times when no branch takes online numbers. A line left empty goes.
+ * without a branch), for times when no branch takes online numbers. A line left empty goes,
+ * and so does a line ending in ":" that only led in to a removed link line.
  */
 export function withoutQueueLink(answer: string): string {
   const link = /\S*\/antre\b\S*/;
-  return answer
-    .split("\n")
-    .flatMap((line) => {
-      if (!link.test(line)) return [line];
-      const kept = line
-        .split(/(?<=[.?!])\s+/)
-        .filter((sentence) => !link.test(sentence))
-        .join(" ")
-        .trim();
-      return kept ? [kept] : [];
-    })
+  // Split after . ? ! but not after an address or money abbreviation such as "Jl." or "No.".
+  const sentenceEnd = /(?<=[.?!])(?<!\b(?:Jl|Jln|Gg|No|Kel|Kec|Kab|Rp|Dr|dr|St)\.)\s+/;
+  const lines = answer.split("\n");
+  const kept: string[] = [];
+  lines.forEach((line, i) => {
+    if (!link.test(line)) {
+      const next = lines[i + 1];
+      const leadsIntoLink = line.trim().endsWith(":") && next !== undefined && link.test(next);
+      if (!leadsIntoLink) kept.push(line);
+      return;
+    }
+    const rest = line
+      .split(sentenceEnd)
+      .filter((sentence) => !link.test(sentence))
+      .join(" ")
+      .trim();
+    if (rest) kept.push(rest);
+  });
+  return kept
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
+/** True when a message is written in English, so the answer should be too. */
 export function looksEnglish(text: string): boolean {
   const words = normalize(text).split(" ");
   const en = words.filter((w) => ENGLISH.includes(w)).length;

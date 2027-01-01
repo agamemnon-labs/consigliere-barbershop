@@ -9,7 +9,7 @@ test("staff areas send signed-out visitors to the staff login", async ({ page })
 test("a cashier signs in, lands on the cashier screen, and signs out", async ({ page }) => {
   await page.goto("/staf/masuk");
   await page.getByLabel("Email").fill("kasir.kalimantan@consigliere.test");
-  await page.getByLabel("Kata sandi").fill("consigliere-demo");
+  await page.getByLabel("Password").fill("consigliere-demo");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(/\/kasir$/);
   await expect(page.getByText("Connie")).toBeVisible();
@@ -20,9 +20,7 @@ test("a cashier signs in, lands on the cashier screen, and signs out", async ({ 
 test("a wrong password gets a plain error", async ({ page }) => {
   await page.goto("/staf/masuk");
   await page.getByLabel("Email").fill("owner@consigliere.test");
-  await page.getByLabel("Kata sandi").fill("not the password");
+  await page.getByLabel("Password").fill("not the password");
   await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "salah" })).toHaveText(
-    "Email atau kata sandi salah.",
-  );
+  await expect(page.getByRole("alert").filter({ hasText: "salah" })).toHaveText("Email atau password salah.");
 });

@@ -11,13 +11,13 @@ import { auth } from "@/server/auth";
 import { homeFor, isStaffRole } from "@/server/session";
 import { clear, clientIp, hitAll, LIMITS, waitText } from "@/server/throttle";
 
-const WRONG = "Email atau kata sandi salah.";
+const WRONG = "Email atau password salah.";
 
 export type SignInState = { error?: string; email?: string };
 
 const input = z.object({
   email: z.email("Alamat email belum benar."),
-  password: z.string().min(1, "Kata sandi wajib diisi."),
+  password: z.string().min(1, "Password wajib diisi."),
 });
 
 export async function signInStaff(_prev: SignInState, form: FormData): Promise<SignInState> {

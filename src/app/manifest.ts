@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: brand.legalName,
     short_name: brand.name,
-    description: `Ambil nomor dan bayar dari ponsel di ${brand.name}, ${brand.city}.`,
+    description: `Ambil nomor dan bayar dari HP di ${brand.name}, ${brand.city}.`,
     lang: "id",
     start_url: "/",
     display: "standalone",

@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function signInAsCashier(page: Page, branch: "kalimantan" | "belatuk" | "citraniaga") {
   await page.goto("/staf/masuk");
   await page.getByLabel("Email").fill(`kasir.${branch}@consigliere.test`);
-  await page.getByLabel("Kata sandi").fill("consigliere-demo");
+  await page.getByLabel("Password").fill("consigliere-demo");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(/\/kasir$/);
 }

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     default: `${brand.legalName}, ${brand.city}`,
     template: `%s · ${brand.name}`,
   },
-  description: `Lihat antrean, harga, dan barber ${brand.name} di ${brand.city}. Ambil nomor dan bayar dari ponsel.`,
+  description: `Lihat antrean, harga, dan barber ${brand.name} di ${brand.city}. Ambil nomor dan bayar dari HP.`,
   applicationName: brand.name,
   formatDetection: { telephone: false },
 };

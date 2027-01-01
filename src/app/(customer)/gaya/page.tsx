@@ -14,23 +14,23 @@ import { Ticket } from "@/components/ticket";
 import { Wordmark } from "@/components/wordmark";
 import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Lembar gaya", robots: { index: false } };
+export const metadata: Metadata = { title: "Style guide", robots: { index: false } };
 
 /** Every colour token with what it is for. Values live in globals.css; this page only names them. */
 const swatches: { name: string; cls: string; use: string; ink?: string }[] = [
   { name: "bg", cls: "bg-bg", use: "Halaman, ubin krem" },
   { name: "surface", cls: "bg-surface", use: "Kartu dan daftar" },
-  { name: "sunk", cls: "bg-sunk", use: "Kertas kraft, isian, kerangka muat" },
+  { name: "sunk", cls: "bg-sunk", use: "Kertas kraft, input, skeleton" },
   { name: "fg", cls: "bg-fg", use: "Tinta espresso, tombol gelap", ink: "text-bg" },
   { name: "accent", cls: "bg-accent", use: "Hijau botol: tiket, bayar, panggil", ink: "text-accent-fg" },
-  { name: "blue", cls: "bg-blue", use: "Pilihan, fokus, tautan", ink: "text-white" },
+  { name: "blue", cls: "bg-blue", use: "Pilihan, fokus, link", ink: "text-white" },
   { name: "mint", cls: "bg-mint", use: "Kursi kosong, lunas, selesai", ink: "text-mint-ink" },
   { name: "butter", cls: "bg-butter", use: "Dipanggil, perhatian", ink: "text-butter-ink" },
   { name: "suit", cls: "pinstripe", use: "Jas garis: kartu member", ink: "text-suit-fg" },
   {
     name: "danger",
     cls: "bg-danger",
-    use: "Hanya galat dan aksi yang tak bisa dibatalkan",
+    use: "Hanya error dan aksi yang tak bisa dibatalkan",
     ink: "text-white",
   },
 ];
@@ -38,7 +38,7 @@ const swatches: { name: string; cls: string; use: string; ink?: string }[] = [
 export default function StyleSheet() {
   return (
     <Screen back={{ href: "/", label: "Beranda" }}>
-      <p className="label">Lembar gaya</p>
+      <p className="label">Style guide</p>
       <h1 className="mt-1 text-[2rem]">Barbershop keluarga, di siang hari</h1>
       <p className="mt-3 text-muted">
         Ubin krem, tiket kertas, papan nama lukis tangan, jas hijau botol bergaris, dan lantai catur. Halaman
@@ -61,7 +61,7 @@ export default function StyleSheet() {
         </ul>
       </Part>
 
-      <Part title="Huruf">
+      <Part title="Typography">
         <div className="grid gap-4 rounded-2xl border border-rule bg-surface p-4">
           <div>
             <p className="label">Alfa Slab One, huruf papan nama</p>
@@ -104,7 +104,7 @@ export default function StyleSheet() {
         </div>
         <div className="mt-4 flex items-center gap-6 rounded-2xl border border-rule bg-surface p-4">
           <span className="flex items-center gap-2 text-sm">
-            <LiveDot live className="text-mint-ink" /> Langsung
+            <LiveDot live className="text-mint-ink" /> Live
           </span>
           <span className="flex items-center gap-2 text-sm">
             <LiveDot /> Diam
@@ -142,7 +142,7 @@ export default function StyleSheet() {
         </p>
       </Part>
 
-      <Part title="Isian dan langkah">
+      <Part title="Input dan langkah">
         <Steps at={2} of={4} />
         <div className="mt-4 grid gap-4">
           <Field label="Nama" name="contoh-nama" defaultValue="Bima" />
@@ -150,7 +150,7 @@ export default function StyleSheet() {
         </div>
       </Part>
 
-      <Part title="Pemberitahuan">
+      <Part title="Notifikasi">
         <div className="grid gap-2.5">
           <Notice tone="info" title="Mode demo">
             Tanpa uang sungguhan

@@ -66,7 +66,7 @@ export function LiveRefresh({ branchId, className = "" }: Props) {
   return (
     <span className={`label inline-flex items-center gap-2 ${className}`} aria-live="polite">
       <LiveDot live={live} className={live ? "text-mint-ink" : "text-faint"} />
-      {live ? "Langsung" : "Diperbarui tiap 15 detik"}
+      {live ? "Live" : "Diperbarui tiap 15 detik"}
     </span>
   );
 }

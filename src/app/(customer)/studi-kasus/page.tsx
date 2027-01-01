@@ -50,7 +50,7 @@ const decisions = [
   ],
   [
     "Uang tidak pernah hilang",
-    "Bayar setelah waktunya habis jadi kredit 30 hari. Saldo dan poin dicatat sebagai buku besar, bukan angka yang ditimpa.",
+    "Bayar setelah waktunya habis jadi kredit 30 hari. Saldo dan poin dicatat sebagai ledger, bukan angka yang ditimpa.",
   ],
   [
     "Komisi yang adil",
@@ -66,7 +66,7 @@ const stack = [
   "Better Auth: email untuk staf, nomor WhatsApp dan PIN untuk member",
   "QRIS lewat Xendit, dengan mode demo tanpa uang sungguhan",
   "Chatbot di web dan Telegram yang menjawab dari data toko saat itu, plus struk otomatis ke Telegram",
-  "Aturan bisnis sebagai fungsi murni yang dites, plus tes ujung ke ujung di Playwright",
+  "Aturan bisnis sebagai pure function yang dites, plus end-to-end test di Playwright",
 ];
 
 /** The portfolio write-up: what was built, why, and the decisions behind it. */
@@ -125,7 +125,7 @@ export default function CaseStudyPage() {
         ))}
       </ul>
 
-      <h2 className="mt-10 text-xl">Rupa</h2>
+      <h2 className="mt-10 text-xl">Desain</h2>
       <p className="mt-2 text-[1.0625rem] leading-relaxed text-muted">
         Barbershop keluarga ala film mafia, di siang hari: ubin krem, tiket kertas hijau botol, jas bergaris,
         dan kursi mint. Huruf slab lukis tangan untuk nama dan nomor, Archivo untuk dibaca. Merah hanya muncul

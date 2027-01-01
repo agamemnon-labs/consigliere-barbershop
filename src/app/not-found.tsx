@@ -15,7 +15,7 @@ export default function NotFound() {
         <p className="px-5 py-3 text-sm text-white/90">Tidak akan dipanggil</p>
       </div>
       <h1 className="mt-8 text-[1.875rem]">Halaman ini hilang tanpa jejak</h1>
-      <p className="mt-2 text-muted">Mungkin tautannya salah ketik atau sudah lama</p>
+      <p className="mt-2 text-muted">Mungkin link-nya salah ketik atau sudah lama</p>
       <ButtonLink href="/" variant="dark" className="mt-6 self-start">
         Ke beranda
       </ButtonLink>

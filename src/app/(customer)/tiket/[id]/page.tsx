@@ -124,7 +124,7 @@ function Pending({ ticket, demo }: { ticket: Ticket; demo: boolean }) {
       </div>
 
       <p className="mt-4 text-[0.9375rem] text-muted">
-        Pindai pakai aplikasi bank atau e-wallet apa saja. Nomormu keluar begitu bayar berhasil.
+        Scan pakai aplikasi bank atau e-wallet apa saja. Nomormu keluar begitu bayar berhasil.
       </p>
 
       {demo ? (

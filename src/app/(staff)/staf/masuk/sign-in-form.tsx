@@ -18,7 +18,7 @@ export function SignInForm() {
         required
         defaultValue={state.email}
       />
-      <Field label="Kata sandi" name="password" type="password" autoComplete="current-password" required />
+      <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       {state.error ? (
         <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-[0.9375rem] text-danger">
           {state.error}

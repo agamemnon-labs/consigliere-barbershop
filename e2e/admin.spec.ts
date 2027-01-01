@@ -6,7 +6,7 @@ test.describe.configure({ mode: "serial" });
 async function signInAsOwner(page: Page) {
   await page.goto("/staf/masuk");
   await page.getByLabel("Email").fill("owner@consigliere.test");
-  await page.getByLabel("Kata sandi").fill("consigliere-demo");
+  await page.getByLabel("Password").fill("consigliere-demo");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
@@ -81,7 +81,7 @@ test("members can be corrected with a reason, and rules save", async ({ page }) 
 test("a cashier can't open the back office", async ({ page }) => {
   await page.goto("/staf/masuk");
   await page.getByLabel("Email").fill("kasir.citraniaga@consigliere.test");
-  await page.getByLabel("Kata sandi").fill("consigliere-demo");
+  await page.getByLabel("Password").fill("consigliere-demo");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL(/\/kasir$/);
   await page.goto("/admin");

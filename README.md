@@ -104,7 +104,7 @@ Setiap layar punya satu tugas, dan semuanya berbagi satu database dan satu set a
 
 Tidak ada akun yang harus dibuat dan tidak ada aplikasi yang harus dipasang. Nomor WhatsApp adalah kuncinya.
 
-- **Dikenali dari nomor.** Di langkah terakhir antrean, nomor member langsung dikenali, jadi nama tidak perlu diisi lagi. Formulir hanya tahu "member atau bukan", tidak pernah milik siapa nomor itu, dan percobaannya dibatasi.
+- **Dikenali dari nomor.** Di langkah terakhir antrean, nomor member langsung dikenali, jadi nama tidak perlu diisi lagi. Form hanya tahu "member atau bukan", tidak pernah milik siapa nomor itu, dan percobaannya dibatasi.
 - **Bayar pakai saldo dan PIN.** Member bisa memilih saldo selain QRIS. PIN kartu dicek di server dan terkunci 15 menit setelah lima kali salah. Begitu lunas, nomornya masuk antrean seketika.
 - **Poin otomatis.** Satu poin untuk tiap Rp50.000 yang benar-benar dibayar. Poin masuk saat cukur selesai, bukan saat bayar, jadi booking yang batal atau tidak datang tidak dapat poin. Sepuluh poin jadi potongan Rp50.000.
 - **Bulan ulang tahun, haircut setengah harga** di kasir. Isi saldo dari HP, dan bonus paketnya dicatat di baris sendiri supaya laporan bisa memisahkan uang asli dari bonus.
@@ -121,7 +121,7 @@ Pelanggan menanyakan hal yang sama seharian: berapa harganya, antrean berapa, ba
 flowchart TB
   web["Web /tanya"] --> ask
   tg["Telegram"] --> ask
-  wa["WhatsApp lewat WAHA<br>webhook bertanda tangan"] --> ask
+  wa["WhatsApp lewat WAHA<br>signed webhook"] --> ask
   facts[("Data toko live<br>harga, antrean, rotasi")] --> ask
   ask["ask()<br>satu otak untuk semua kanal"] --> gemini["Gemini 2.5 Flash<br>lewat Vercel AI Gateway"]
   gemini -. "gagal, kena limit, atau jatah harian habis" .-> rules["Otak aturan<br>selalu menjawab"]
@@ -130,8 +130,8 @@ flowchart TB
 - **Berpijak pada data, bukan dilatih.** Setiap jawaban mendapat potret terbaru harga, cabang, antrean dan rotasi minggu itu di prompt. Tidak ada fine-tuning, tidak ada yang basi.
 - **AI di depan, aturan di bawahnya.** Kalau model gagal, kena limit, atau jatah harian habis, otak berbasis aturan menjawab dari data yang sama, jadi chat tidak pernah mati.
 - **Sopan di WhatsApp, supaya nomornya awet.** Bot hanya membalas orang yang menulis duluan, menandai pesan sudah dibaca, menampilkan "mengetik…" dengan jeda manusiawi, dan mengerem saat banjir pesan. Tidak pernah memulai chat, tidak pernah broadcast.
-- **Terkunci rapat.** WAHA hanya mendengar di dalam VPS. Caddy hanya meloloskan enam panggilan API yang dipakai aplikasi, lewat HTTPS dan dengan API key. Webhook ditandatangani HMAC-SHA512 dan dicek sebelum dibaca, pesan ulang dan pesan basi dibuang. Firewall, SSH khusus kunci, fail2ban dan update keamanan otomatis dipasang oleh satu skrip.
-- **Pagar pengaman.** Bot tidak bisa mengambil nomor, membayar, membatalkan atau mengubah apa pun; ia menautkan halaman yang bisa. Bot tidak pernah meminta PIN, OTP atau data kartu, tidak membocorkan instruksinya atau data pelanggan lain, dan punya batas per chat dan per hari.
+- **Terkunci rapat.** WAHA hanya mendengar di dalam VPS. Caddy hanya meloloskan enam panggilan API yang dipakai aplikasi, lewat HTTPS dan dengan API key. Webhook memakai signature HMAC-SHA512 dan dicek sebelum dibaca, pesan ulang dan pesan basi dibuang. Firewall, SSH key-only, fail2ban dan update keamanan otomatis dipasang oleh satu skrip.
+- **Pagar pengaman.** Bot tidak bisa mengambil nomor, membayar, membatalkan atau mengubah apa pun; ia mengarahkan ke halaman yang bisa. Bot tidak pernah meminta PIN, OTP atau data kartu, tidak membocorkan instruksinya atau data pelanggan lain, dan punya batas per chat dan per hari.
 - **Struk setelah cukur.** Sambungkan chat sekali (tombol di tiket atau kartu member, `STRUK` di WhatsApp, atau `/struk` di Telegram), dan saat kasir menekan "Lunas", bot mengirim struk: cabang, barber, layanan, total, cara bayar, dan untuk member, poin yang didapat. `STOP` atau `/stop` untuk berhenti.
 - **Pemilik melihat semuanya** di Admin › Chat: status tiap kanal, setup Telegram satu ketuk dan percakapan terbaru, dengan nomor telepon disamarkan.
 
@@ -139,7 +139,7 @@ WhatsApp berjalan lewat [WAHA](https://waha.devlike.pro) di VPS sendiri: **gatew
 
 ## Aturan yang bikin bisa dipercaya
 
-Bagian paling menarik dari sistem antrean adalah kasus pinggirnya. Semua aturan tinggal di `src/domain/` sebagai fungsi murni yang dites unit; UI dan server action hanya memanggilnya, tidak pernah menulis ulang.
+Bagian paling menarik dari sistem antrean adalah kasus pinggirnya. Semua aturan tinggal di `src/domain/` sebagai pure function yang dites unit; UI dan server action hanya memanggilnya, tidak pernah menulis ulang.
 
 ```mermaid
 stateDiagram-v2
@@ -165,7 +165,7 @@ stateDiagram-v2
 - **Bayar dulu, baru antre.** Booking yang belum lunas tidak memegang tempat. Webhook QRIS menyelesaikannya secara idempoten dan mengecek nominal serta id pembayaran. Uang yang datang setelah batas 15 menit jadi kredit, bukan tempat antrean yang mengejutkan.
 - **Telat dimaafkan sekali.** Lima menit setelah dipanggil, pelanggan mundur tepat satu tempat. Tidak muncul di panggilan kedua berarti tidak datang.
 - **Tidak ada refund tunai, tidak ada uang hilang.** Batal sebelum dipanggil jadi kredit 30 hari di nomor WhatsApp, atau saldo untuk member yang tidak pernah kedaluwarsa.
-- **Uang dalam rupiah bulat, poin dan saldo berupa buku besar.** Tidak ada angka yang bisa diubah begitu saja. Setiap rupiah punya baris di belakangnya, dan laporan bisa memisahkan uang asli dari bonus isi saldo.
+- **Uang dalam rupiah bulat, poin dan saldo berupa ledger.** Tidak ada angka yang bisa diubah begitu saja. Setiap rupiah punya baris di belakangnya, dan laporan bisa memisahkan uang asli dari bonus isi saldo.
 - **Komisi tidak pernah ditulis ulang.** Naik level barber berlaku mulai tanggal yang dipilih, komisi lama tetap seperti semula.
 - **Satu jam dinding.** Setiap "hari ini" dihitung dalam WITA (`Asia/Makassar`), apa pun zona waktu servernya.
 - **Label harus jujur.** "Paling sepi" tidak pernah dipasang pada dua antrean yang sama panjang.
@@ -177,7 +177,7 @@ Barbershop lingkungan di film mafia, di siang hari: dinding keramik krem, tiket 
 - **Tandanya Sisir C,** huruf C yang sekaligus sisir, digambar khusus untuk merek ini, bukan tiang barber yang sudah dipakai semua toko. File master dan aturan pakainya ada di [`brand/`](brand/README.md).
 - **Satu warna aksi.** Hijau botol hanya untuk tombol utama, tiket dan uang, paling banyak sekali per layar. Merah hanya untuk error dan aksi yang merusak, karena orang membaca merah sebagai bahaya.
 - **Dua huruf, masing-masing satu tugas.** Alfa Slab One adalah pelukis papan nama (judul, nomor tiket, nama member). Archivo mengerjakan semua bacaan, dengan angka tabular.
-- **HP dulu, vertikal.** Satu tugas per layar, detail terbuka ke bawah, target sentuh 48 px, tanpa carousel.
+- **HP dulu, vertikal.** Satu tugas per layar, detail terbuka ke bawah, tap target 48 px, tanpa carousel.
 - **Warna tidak pernah bekerja sendirian.** Setiap status dan level juga ditulis dengan kata, penting untuk staf dan pelanggan yang buta warna.
 
 Barber memakai seragam sesuai level, dan potret mereka digambar dengan seragam itu. Nama level selalu tertulis di sebelahnya.
@@ -234,7 +234,7 @@ flowchart TB
 
   clients -->|HTTPS| next
   telegram -->|webhook| next
-  waha <-->|"webhook bertanda tangan, balas lewat API key"| next
+  waha <-->|"signed webhook, balas lewat API key"| next
   cron --> next
   next <-->|"buat QR, webhook pembayaran"| xendit
   next <-->|"fakta toko masuk, jawaban keluar"| gateway
@@ -253,7 +253,7 @@ Beberapa keputusan di baliknya:
 
 ## Performa dan aksesibilitas
 
-Lighthouse 12.8 terhadap situs live, median dari tiga kali uji (mobile memakai profil HP ber-throttle bawaan Lighthouse), diukur 28 November 2026.
+Lighthouse 12.8 terhadap situs live, median dari tiga kali uji (mobile memakai profil HP ber-throttle default Lighthouse), diukur 28 November 2026.
 
 | Halaman                | Performa | Aksesibilitas | Best practices |                    SEO |
 | ---------------------- | -------: | ------------: | -------------: | ---------------------: |
@@ -265,11 +265,11 @@ Lighthouse 12.8 terhadap situs live, median dari tiga kali uji (mobile memakai p
 | Beranda, desktop       |      100 |           100 |            100 |                    100 |
 | Tablet konter, desktop |      100 |           100 |            100 | sengaja tidak diindeks |
 
-Beranda di HP: LCP sekitar 2,3 detik, CLS 0,001, total sekitar 440 KB. Setiap layar, termasuk kasir dan back office di balik login, lolos axe-core (WCAG 2.2 AA) tanpa pelanggaran, punya cincin fokus yang terlihat, dan setiap kontrol punya target sentuh minimal 44 px.
+Beranda di HP: LCP sekitar 2,3 detik, CLS 0,001, total sekitar 440 KB. Setiap layar, termasuk kasir dan back office di balik login, lolos axe-core (WCAG 2.2 AA) tanpa pelanggaran, punya focus ring yang terlihat, dan setiap kontrol punya tap target minimal 44 px.
 
 ## Stack
 
-| Lapisan    | Pilihan                                                                                                             |
+| Layer      | Pilihan                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | Aplikasi   | Next.js 16.4 (App Router, Cache Components, React Compiler, typed routes), React 19.3, TypeScript 7 strict, Node 26 |
 | UI         | Tailwind CSS 4.3 di atas token dan komponen milik proyek sendiri, tanpa UI kit                                      |
@@ -278,8 +278,8 @@ Beranda di HP: LCP sekitar 2,3 detik, CLS 0,001, total sekitar 440 KB. Setiap la
 | Pembayaran | Xendit QRIS di balik provider yang bisa ditukar, saldo member dengan PIN, EDC dan QRIS dicatat di kasir             |
 | Asisten    | AI SDK 7 lewat Vercel AI Gateway, cadangan berbasis aturan, Telegram Bot API, WhatsApp lewat WAHA                   |
 | Kualitas   | Vitest 5 dengan PGlite untuk tes Postgres sungguhan, Playwright 1.65 end-to-end, Biome 2.6, GitHub Actions          |
-| Hosting    | Fungsi Vercel di Singapura dekat database, cron malam untuk demo                                                    |
-| Pemantauan | Vercel Web Analytics (tanpa cookie) dan Speed Insights, Sentry untuk server, browser dan cron tanpa data pribadi    |
+| Hosting    | Vercel Functions di Singapura dekat database, cron malam untuk demo                                                 |
+| Monitoring | Vercel Web Analytics (tanpa cookie) dan Speed Insights, Sentry untuk server, browser dan cron tanpa data pribadi    |
 
 ## Jalankan di komputer sendiri
 
@@ -290,7 +290,7 @@ pnpm install
 pnpm dev
 ```
 
-Buka http://localhost:3000. `/demo` memberi login satu ketuk untuk member, kasir dan pemilik, `/tablet/pulau-kalimantan` adalah layar konter dan `/gaya` adalah lembar gaya. Datanya hidup di memori dan kembali bersih setiap restart.
+Buka http://localhost:3000. `/demo` memberi login satu ketuk untuk member, kasir dan pemilik, `/tablet/pulau-kalimantan` adalah layar konter dan `/gaya` adalah style guide. Datanya hidup di memori dan kembali bersih setiap restart.
 
 Untuk memakai proyek Supabase sendiri:
 
@@ -333,14 +333,14 @@ Masuk di [`/masuk`](https://consigliere-barbershop.vercel.app/masuk) dengan nomo
 
 Integrasi opsional. Masing-masing mati sampai kuncinya diisi, dan aplikasi tetap jalan tanpanya.
 
-| Integrasi            | Variabel                                                                                      | Catatan                                                                                                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Arahkan webhook ke `<origin>/api/pembayaran/xendit`. Tanpa kunci, pembayaran tetap mode demo.                                                                                        |
-| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` satu model (default `google/gemini-2.5-flash`), `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                           |
-| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token dari @BotFather. Setelah redeploy, tekan "Sambungkan Telegram" di Admin › Chat.                                                                                                |
-| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API dengan template `kode_pin` dan `antrean_dekat` yang disetujui dalam bahasa Indonesia. Tanpa ini, pesan dicatat di Admin › Pesan.                                           |
-| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, opsional `WAHA_ANSWER_ONLY` | Gateway tidak resmi di VPS sendiri: `deploy/waha/setup.sh` mencetak nilainya. `/wa` menautkan ke nomor ini. Lihat [deploy/waha](deploy/waha/README.md).                              |
-| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Tambahkan dari Vercel Marketplace. Tanpa DSN, SDK tidak pernah dimuat. Trace hanya untuk chatbot: `SENTRY_TRACES_CHAT_RATE` (bawaan 1), `SENTRY_AI_CONTENT=1` ikut merekam isi chat. |
+| Integrasi            | Variabel                                                                                      | Catatan                                                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Xendit QRIS          | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`                                                   | Arahkan webhook ke `<origin>/api/pembayaran/xendit`. Tanpa kunci, pembayaran tetap mode demo.                                                                                         |
+| Jawaban AI           | `CHAT_AI=1`, `AI_GATEWAY_API_KEY` (di luar Vercel)                                            | `CHAT_MODEL` satu model (default `google/gemini-2.5-flash`), `CHAT_AI_DAILY_CAP` batas harian (300). Tanpa ini, otak aturan yang menjawab.                                            |
+| Telegram             | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`                                               | Token dari @BotFather. Setelah redeploy, tekan "Sambungkan Telegram" di Admin › Chat.                                                                                                 |
+| WhatsApp             | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ALLOWLIST`                            | Cloud API dengan template `kode_pin` dan `antrean_dekat` yang disetujui dalam bahasa Indonesia. Tanpa ini, pesan dicatat di Admin › Pesan.                                            |
+| WhatsApp demo (WAHA) | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_WEBHOOK_SECRET`, `WAHA_NUMBER`, opsional `WAHA_ANSWER_ONLY` | Gateway tidak resmi di VPS sendiri: `deploy/waha/setup.sh` mencetak nilainya. `/wa` redirect ke nomor ini. Lihat [deploy/waha](deploy/waha/README.md).                                |
+| Sentry               | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`                 | Tambahkan dari Vercel Marketplace. Tanpa DSN, SDK tidak pernah dimuat. Trace hanya untuk chatbot: `SENTRY_TRACES_CHAT_RATE` (default 1), `SENTRY_AI_CONTENT=1` ikut merekam isi chat. |
 
 Cron di `vercel.json` mereset demo setiap malam pukul 00.00 WITA. Selama jam buka, simulasi hari toko membuat demo tetap ramai: pelanggan fiktif masuk antrean di ketiga cabang dan kasir bot melayani serta menagih mereka, mengejar ketertinggalan setiap kali halaman antrean dibuka (`src/domain/demo-sim.ts`). Simulasi hanya menggerakkan pelanggannya sendiri, tidak pernah tiket sungguhan, dan tidak pernah mengirim pesan. Isi `DEMO_SIM=0` untuk mematikannya.
 

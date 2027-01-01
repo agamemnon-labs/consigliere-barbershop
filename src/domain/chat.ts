@@ -819,9 +819,9 @@ export function factsText(facts: ShopFacts, opts: { live?: boolean } = {}): stri
     lines.push("", "## Cabang dan antrean sekarang", queueText(facts));
     lines.push("", "## Barber dan jadwal 7 hari", scheduleText(facts));
   } else {
-    lines.push("", "## Cabang (antrean sekarang: pakai alat cek_antrean)");
+    lines.push("", "## Cabang (antrean sekarang: pakai tool cek_antrean)");
     for (const b of facts.branches) lines.push(branchLine(b));
-    lines.push("", "## Barber (jadwal 7 hari: pakai alat jadwal_barber)");
+    lines.push("", "## Barber (jadwal 7 hari: pakai tool jadwal_barber)");
     for (const b of facts.barbers)
       lines.push(`- ${b.name} (${b.level}, ${formatShort(b.price)}). ${b.bio ?? ""}`.trim());
   }
